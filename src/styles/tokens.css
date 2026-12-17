@@ -1,0 +1,35 @@
+:root {
+  /* Color — see DESIGN.md */
+  --ink: #14110f;
+  --ink-soft: #4a4138;
+  --muted: #7a6e60;
+  --paper: #f6f1e7;
+  --paper-deep: #ece4d4;
+  --paper-line: #d8cebd;
+  --vermilion: #d9482b;
+  --vermilion-deep: #b2351c;
+  --ochre: #c98b2e;
+  --moss: #4f6b52;
+  --error: #b3261e;
+  --theater: #0e0c0b;
+  --theater-panel: #1a1614;
+  --theater-ink: #f3ede2;
+  --theater-muted: #a79c8e;
+
+  /* Type */
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
+
+  /* Shape */
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-micro: 140ms;
+  --dur-standard: 220ms;
+  --dur-entrance: 420ms;
+}
