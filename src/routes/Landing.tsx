@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { useAuth } from '@workos-inc/authkit-react';
 import { AppShell } from '../components/AppShell';
-import { Waveform } from '../components/Waveform';
 import { Mark } from '../components/Wordmark';
 
 export function Landing() {
@@ -37,6 +36,12 @@ export function Landing() {
                   Start a film
                 </button>
               )}
+              <Link
+                to="/demo"
+                className="rounded-sm border border-paper-line px-4 py-3 text-sm text-ink-soft hover:bg-paper-deep"
+              >
+                See the demo
+              </Link>
               <a href="#why-phone" className="px-2 py-3 text-sm text-ink-soft underline decoration-paper-line underline-offset-4 hover:text-ink">
                 Why the phone
               </a>
@@ -56,35 +61,36 @@ export function Landing() {
               </div>
             </dl>
           </div>
-          <aside className="md:col-span-5" aria-label="A real Chorus chapter">
-            <div className="rounded-md border border-paper-line bg-paper-deep/60 p-5">
-              <div className="flex items-center gap-3">
-                <Mark size={26} />
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-muted">First film in production</p>
-                  <p className="font-display text-2xl tracking-tight">A real call, becoming a chapter</p>
+          <aside className="md:col-span-5" aria-label="Chorus public demo film">
+            <div className="rounded-md border border-paper-line bg-paper-deep/60 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Mark size={26} />
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Public demo · no sign-in</p>
+                    <p className="font-display text-2xl tracking-tight">A real call, becoming a chapter</p>
+                  </div>
                 </div>
               </div>
-              <div className="mt-5 rounded-sm border border-paper-line bg-paper p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Call 01 · test line</p>
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-moss">Completed</span>
-                </div>
-                <p className="mt-2 font-display text-xl leading-snug">
-                  “Hi there — this is Chorus, an AI helper calling on behalf of the organizer.”
-                </p>
-                <div className="mt-4">
-                  <Waveform seed={7} />
-                </div>
-                <p className="mt-3 text-sm text-ink-soft">
-                  A real line from a real test call. Chorus asks permission before recording, discards audio
-                  without consent, and only approved clips become chapters.
-                </p>
-              </div>
-              <p className="mt-4 text-xs leading-relaxed text-muted">
-                Every call starts with a plain disclosure: Chorus is an AI helper calling for the organizer, and it
-                asks permission before recording.
+              <video
+                controls
+                playsInline
+                poster="/demo-scene.jpg"
+                src="/demo-film.mp4"
+                aria-label="Chorus sample film"
+                className="mt-4 aspect-video w-full rounded-sm border border-paper-line bg-theater"
+                preload="metadata"
+              />
+              <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                A 27-second technical sample: real validation-line call audio, a Treg-generated scene, a real Lyria
+                score and a 1080p FFmpeg render. No setup, no account, no staged human testimonial.
               </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+                <Link to="/demo" className="rounded-sm border border-paper-line px-3 py-1.5 text-ink-soft hover:bg-paper">
+                  How it was made
+                </Link>
+                <span className="font-mono text-muted">26.7s · 1080p · H.264/AAC</span>
+              </div>
             </div>
           </aside>
         </section>
@@ -149,6 +155,9 @@ export function Landing() {
               <a className="underline decoration-paper-line underline-offset-4" href="https://github.com/PhiBao/chorus/blob/main/docs/proof/README.md" target="_blank" rel="noreferrer">
                 Proof
               </a>
+              <Link className="underline decoration-paper-line underline-offset-4" to="/demo">
+                Demo
+              </Link>
               <Link className="underline decoration-paper-line underline-offset-4" to="/studio">
                 Studio
               </Link>

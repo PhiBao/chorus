@@ -7,6 +7,7 @@ import { NewFilm } from './routes/NewFilm';
 import { FilmStudio } from './routes/FilmStudio';
 import { Director } from './routes/Director';
 import { Premiere } from './routes/Premiere';
+import { Demo } from './routes/Demo';
 
 function Callback() {
   const { user, isLoading } = useAuth();
@@ -45,6 +46,7 @@ function RouteError() {
 export const router = createBrowserRouter([
   { path: '/', element: <Landing />, errorElement: <RouteError /> },
   { path: '/callback', element: <Callback /> },
+  { path: '/demo', element: <Demo />, errorElement: <RouteError /> },
   { path: '/studio', element: <StudioHome />, errorElement: <RouteError /> },
   { path: '/studio/new', element: <NewFilm />, errorElement: <RouteError /> },
   { path: '/studio/film/:filmId', element: <FilmStudio />, errorElement: <RouteError /> },

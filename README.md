@@ -3,6 +3,7 @@
 **Chorus calls everyone who loves them, collects one memory each, and turns their voices into a film they'll keep.**
 
 **Live app:** https://chorus-jet-tau.vercel.app  
+**No-signup demo:** https://chorus-jet-tau.vercel.app/demo — watch the 27s sample film immediately  
 **Public repo:** https://github.com/PhiBao/chorus  
 **Stack:** Convex · WorkOS · Photon · AssemblyAI · Mastra · Treg · Supermemory · Sentry · Fly.io · Vercel
 
