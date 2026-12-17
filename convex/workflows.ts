@@ -40,3 +40,20 @@ export const startFilmCalls = mutation({
     return { workflowId, queued: eligible.length };
   },
 });
+
+
+export const startContributorCall = mutation({
+  args: { filmId: v.id('films'), contributorId: v.id('contributors') },
+  handler: async (ctx, args): Promise<{ workflowId: WorkflowId; queued: number }> => {
+    await requireOwnedFilm(ctx, args.filmId);
+    const contributor = await ctx.db.get(args.contributorId);
+    assert(contributor && contributor.filmId === args.filmId, 'Contributor not found on this film');
+    assert(contributor.status === 'active', 'Contributor is not eligible for a call');
+    assert(contributor.attempts < LIMITS.MAX_ATTEMPTS, 'No call attempts left for this contributor');
+    const workflowId: WorkflowId = await start(ctx, internal.workflows.filmCallsWorkflow, {
+      filmId: args.filmId,
+      contributorIds: [args.contributorId],
+    });
+    return { workflowId, queued: 1 };
+  },
+});

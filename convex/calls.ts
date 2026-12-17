@@ -281,11 +281,17 @@ export const listByFilm = query({
   args: { filmId: v.id('films') },
   handler: async (ctx, args) => {
     await requireOwnedFilm(ctx, args.filmId);
-    return await ctx.db
+    const calls = await ctx.db
       .query('calls')
       .withIndex('by_film', (q) => q.eq('filmId', args.filmId))
       .order('desc')
       .collect();
+    return await Promise.all(
+      calls.map(async (call) => ({
+        ...call,
+        recordingUrl: call.recordingStorageId ? await ctx.storage.getUrl(call.recordingStorageId) : null,
+      })),
+    );
   },
 });
 
