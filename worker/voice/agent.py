@@ -26,6 +26,7 @@ from livekit.agents.utils import http_context
 from livekit.plugins import assemblyai
 from livekit.plugins import openai as lk_openai
 
+import sentry_sdk
 from .events import post_call_complete, post_event, upload_recording
 from render.server import router as render_router
 from .script import CallContext, DISCLOSURE_VERSION, MAX_SECONDS_DEFAULT, build_instructions, mask_phone, should_end_call
@@ -33,6 +34,8 @@ from .script import CallContext, DISCLOSURE_VERSION, MAX_SECONDS_DEFAULT, build_
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+if os.getenv("SENTRY_DSN"):
+    sentry_sdk.init(dsn=os.getenv("SENTRY_DSN"), traces_sample_rate=0)
 log = logging.getLogger("chorus.voice")
 
 
@@ -235,6 +238,7 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
             summary["consent"] = consent_state
             await emit("call.completed", {"durationSec": summary["durationSec"], "consent": consent_state})
     except Exception as exc:  # noqa: BLE001
+        sentry_sdk.capture_exception(exc)
         log.exception("call failed")
         summary["status"] = "failed"
         summary["error"] = f"{exc.__class__.__name__}: {exc}"

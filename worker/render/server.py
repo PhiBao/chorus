@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+import sentry_sdk
 from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 
@@ -38,5 +39,6 @@ async def render_endpoint(payload: dict[str, Any], x_worker_secret: str | None =
     try:
         await render_film(manifest, out)
     except Exception as exc:  # noqa: BLE001
+        sentry_sdk.capture_exception(exc)
         return JSONResponse(status_code=500, content={'ok': False, 'error': str(exc)[:500]})
     return FileResponse(str(out), media_type='video/mp4', filename='chorus-film.mp4')
