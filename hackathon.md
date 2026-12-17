@@ -2,7 +2,7 @@
 
 - **Project:** Chorus
 - **Event:** Build Break
-- **What it does:** Calls contributors with an AI interviewer, collects one memory each with consent, and turns their voices into a film.
+- **What it does:** Calls contributors with an AI interviewer, collects one memory each with consent, and turns their voices into a chaptered film with scenes, captions and a private premiere.
 - **Live app:** https://chorus-jet-tau.vercel.app
 - **Repo:** https://github.com/PhiBao/buildbreak
 - **Frontend:** Vercel
@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** Fireworks `auto` router (OpenAI-compatible) for the call agent and Mastra editor; Treg `replicate.image-gen.flux-schnell` for scene images
 - **Started:** 2026-12-17T20:22:05Z
-- **Last updated:** 2026-12-17T22:02:26Z
+- **Last updated:** 2026-12-17T22:15:00Z
 
 ## Partner evidence
 
@@ -29,10 +29,28 @@
 ## Log
 
 ### 2026-12-17 - 9845490
-Scaffolded Chorus with Convex, Vite/React, Tailwind tokens and WorkOS AuthKit; deployed frontend to Vercel and backend to Convex production with health endpoint (`convex/http.ts`, `src/App.tsx`).
+Scaffolded Chorus with Convex, Vite/React, Tailwind tokens and WorkOS AuthKit; deployed frontend to Vercel and backend to Convex production with health endpoint (`convex/http.ts`, `src/main.tsx`, `src/routes/Landing.tsx`).
 
 ### 2026-12-17 - f55b803
 Built the data model and consent-first calling system: films, contributors, calls, events, clips, scenes, renders, memories and opt-outs; call state machine with quiet hours, opt-out and rate limits; durable workflow dispatching sequential calls to a Fly worker; signed worker callbacks and recording upload; Photon SIP → LiveKit → AssemblyAI → LLM outbound calls with real recordings; Treg scene image pipeline with ed25519 webhook verifier (`convex/schema.ts`, `convex/calls.ts`, `convex/workflows.ts`, `convex/http.ts`, `convex/scenes.ts`, `worker/voice/agent.py`).
 
 ### 2026-12-17 - 4a529d1
 Shipped the studio: landing, new-film wizard with consent attestation and photo upload, realtime calling board with live transcripts and recording playback, clip approval with consent/trim gating, Director with Mastra plan and Treg scenes, Supermemory recall, FFmpeg 1080p render, dark-theater premiere page, Sentry monitoring, security review and honest validation record (`src/routes/FilmStudio.tsx`, `src/routes/Director.tsx`, `src/routes/Premiere.tsx`, `convex/editor.ts`, `convex/renders.ts`, `worker/render/ffmpeg_plan.py`, `docs/validation.md`).
+
+### 2026-12-17 - 1755621
+Wrote the submission-quality README with product, UX, innovation, sponsor map with file/line evidence, provenance, architecture, running, verification, security and honest limitations; audited `.env.example` to names only; refreshed `hackathon.md` with redaction scan (`README.md`, `.env.example`, `hackathon.md`).
+
+### 2026-12-17 - 1dd2b6e
+Created two product-palette SVG diagrams: system architecture with trust boundaries/secrets, and call-to-film flow with proof artifacts at each step; linked both from README (`docs/diagrams/architecture.svg`, `docs/diagrams/call-to-film-flow.svg`).
+
+### 2026-12-17 - 4e2fd97
+Designed the Chorus mark (three speech-wave bars in a rounded film gate), exported SVG/ICO/32px/180px/512px/maskable icons, made a 1200×630 OG image with a real Treg scene frame, added manifest and full metadata (`public/`, `index.html`, `src/components/Wordmark.tsx`).
+
+### 2026-12-17 - 06369f2
+Completed anti-slop and accessibility review: darkened muted text and primary CTAs for contrast, removed the fake landing quote and leftover Vite scaffold CSS/App, fixed the CallCard consent gate (requires `consentRecording === true` and ≥15s), restored focus rings, added labels/live regions, synced form defaults and duplicate-phone validation, added contributor counts; captured desktop/mobile screenshots and wrote `docs/frontend-review.md` (`src/routes/*`, `src/components/*`, `convex/films.ts`, `docs/review/`).
+
+### 2026-12-17 - 58fc7b5
+Wrote the timed 4-minute demo script, pre-warm checklist, primary/backup contributor plan, failure controls, two timed technical dry-run timings, and honest judge Q&A (`docs/demo.md`, `docs/qa.md`). Human-contributor rehearsals remain pending because no consented contributor was available during their local daytime; the consent gap is documented, not hidden.
+
+### 2026-12-17 - 4639970
+Prepared the Gate 3 draft submission package outside the repo (`build/submission/SUBMISSION.md`, `QA.md`, `CHECKLIST.md`), verified live form fields from the client bundle, ran logged-out access checks (all existing public links 200), scored the finalist bar honestly (7.0 average; WOW 6, demo 5) and redacted the SIP trunk identifier in the voice spike doc. Nothing submitted; final deploy/health/render verification run for T26.
