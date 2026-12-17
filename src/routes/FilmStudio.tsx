@@ -280,15 +280,22 @@ export function FilmStudio() {
                 ))}
               </div>
             )}
-            <button
-              type="button"
-              disabled={clips.length === 0}
-              className="w-full rounded-sm border border-paper-line px-4 py-2.5 text-sm text-ink-soft disabled:opacity-50"
-              title="The director step arrives next"
-            >
-              Direct the film
-            </button>
-            <p className="text-xs text-muted">Directing, scenes, and the premiere link are the next build step.</p>
+            {clips.length > 0 ? (
+              <Link
+                to={`/studio/film/${filmId}/direct`}
+                className="block w-full rounded-sm bg-ink px-4 py-2.5 text-center text-sm font-medium text-paper hover:bg-ink-soft"
+              >
+                Direct the film
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="w-full rounded-sm border border-paper-line px-4 py-2.5 text-sm text-ink-soft opacity-50"
+              >
+                Direct the film
+              </button>
+            )}
           </aside>
         </div>
       </main>

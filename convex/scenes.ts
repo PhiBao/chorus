@@ -1,7 +1,7 @@
 import { action, internalAction, internalMutation, internalQuery, query } from './_generated/server';
 import { v } from 'convex/values';
 import { internal } from './_generated/api';
-import { Doc, Id } from './_generated/dataModel';
+import { Id } from './_generated/dataModel';
 import { requireOwnedFilm } from './lib/authz';
 import { LIMITS, assert } from './lib/validation';
 import { HEDRA_API_BASE, buildHedraJob, hedraAuthHeader, type HedraKind } from './lib/hedra';
@@ -120,6 +120,9 @@ export const submitScene = internalAction({
         kind: args.kind,
         prompt: args.prompt,
       });
+    if (args.clipId) {
+      await ctx.runMutation(internal.clips.attachScene, { clipId: args.clipId, sceneId: reserved.sceneId });
+    }
     if (args.kind === 'image') {
       const apiKey = process.env.TREG_API_KEY;
       if (!apiKey) {
@@ -278,3 +281,51 @@ export const listByFilm = query({
 });
 
 export type { Id };
+
+
+/** Owner-facing action: submit one Treg image per approved clip using the film plan's scene prompts. */
+export const generateForFilm = action({
+  args: { filmId: v.id('films') },
+  handler: async (ctx, args): Promise<{ ok: boolean; submitted: number; errors: string[] }> => {
+    const ownerId = await ctx.auth.getUserIdentity();
+    if (!ownerId) throw new Error('Not authenticated');
+    const film = await ctx.runQuery(internal.films.getOwnedForAction, {
+      filmId: args.filmId,
+      ownerId: ownerId.subject,
+    });
+    if (!film) throw new Error('Film not found');
+    const clips = await ctx.runQuery(internal.clips.listApprovedInternal, { filmId: args.filmId });
+    if (clips.length === 0) return { ok: false, submitted: 0, errors: ['No approved clips'] };
+    const plan = film.plan as { chapters?: Array<{ clipId: string; scenePrompt: string }> } | undefined;
+    const promptByClip = new Map((plan?.chapters ?? []).map((ch) => [ch.clipId, ch.scenePrompt]));
+    const existingScenes = await ctx.runQuery(internal.scenes.listInternal, { filmId: args.filmId });
+    const busyClipIds = new Set(
+      existingScenes.filter((s) => s.clipId && s.status !== 'failed').map((s) => s.clipId as string),
+    );
+    let submitted = 0;
+    const errors: string[] = [];
+    for (const clip of clips) {
+      if (busyClipIds.has(clip._id)) continue;
+      const prompt =
+        promptByClip.get(clip._id) ??
+        `Soft watercolor illustration inspired by this memory: ${clip.transcriptExcerpt.slice(0, 160)}. Warm paper texture, gentle light, no text, no faces.`;
+      const res = await ctx.runAction(internal.scenes.submitScene, {
+        filmId: args.filmId,
+        clipId: clip._id,
+        kind: 'image',
+        prompt,
+      });
+      if (res.ok) submitted += 1;
+      else errors.push(res.error ?? 'Scene submit failed');
+    }
+    return { ok: submitted > 0 || errors.length === 0, submitted, errors };
+  },
+});
+
+
+export const listInternal = internalQuery({
+  args: { filmId: v.id('films') },
+  handler: async (ctx, args) => {
+    return await ctx.db.query('scenes').withIndex('by_film', (q) => q.eq('filmId', args.filmId)).collect();
+  },
+});

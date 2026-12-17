@@ -1,4 +1,4 @@
-import { internalMutation, mutation, query } from './_generated/server';
+import { internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireOwnerId, requireOwnedFilm } from './lib/authz';
 import { isValidTimezone } from './lib/quietHours';
@@ -260,6 +260,25 @@ export const setPlan = internalMutation({
     const film = await ctx.db.get(args.filmId);
     assert(film, 'Film not found');
     await ctx.db.patch(args.filmId, { plan: args.plan, status: 'ready_to_direct', updatedAt: Date.now() });
+    return { ok: true };
+  },
+});
+
+
+export const getOwnedForAction = internalQuery({
+  args: { filmId: v.id('films'), ownerId: v.string() },
+  handler: async (ctx, args) => {
+    const film = await ctx.db.get(args.filmId);
+    if (!film || film.ownerId !== args.ownerId) return null;
+    return film;
+  },
+});
+
+export const updatePlan = mutation({
+  args: { filmId: v.id('films'), plan: v.any() },
+  handler: async (ctx, args) => {
+    await requireOwnedFilm(ctx, args.filmId);
+    await ctx.db.patch(args.filmId, { plan: args.plan, updatedAt: Date.now() });
     return { ok: true };
   },
 });

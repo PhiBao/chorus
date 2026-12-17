@@ -5,6 +5,7 @@ import { Landing } from './routes/Landing';
 import { StudioHome } from './routes/StudioHome';
 import { NewFilm } from './routes/NewFilm';
 import { FilmStudio } from './routes/FilmStudio';
+import { Director } from './routes/Director';
 
 function Callback() {
   const { user, isLoading } = useAuth();
@@ -25,5 +26,6 @@ export const router = createBrowserRouter([
   { path: '/studio', element: <StudioHome /> },
   { path: '/studio/new', element: <NewFilm /> },
   { path: '/studio/film/:filmId', element: <FilmStudio /> },
+  { path: '/studio/film/:filmId/direct', element: <Director /> },
   { path: '*', element: <Landing /> },
 ]);

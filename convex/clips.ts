@@ -1,4 +1,4 @@
-import { internalQuery, mutation, query } from './_generated/server';
+import { internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireOwnedFilm } from './lib/authz';
 import { LIMITS, assert, cleanName } from './lib/validation';
@@ -163,5 +163,26 @@ export const getPlanInput = internalQuery({
       },
       clips: withDurations,
     };
+  },
+});
+
+
+export const attachScene = internalMutation({
+  args: { clipId: v.id('clips'), sceneId: v.id('scenes') },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.clipId, { sceneId: args.sceneId, updatedAt: Date.now() });
+    return { ok: true };
+  },
+});
+
+
+export const listApprovedInternal = internalQuery({
+  args: { filmId: v.id('films') },
+  handler: async (ctx, args) => {
+    const clips = await ctx.db
+      .query('clips')
+      .withIndex('by_film', (q) => q.eq('filmId', args.filmId))
+      .collect();
+    return clips.filter((c) => c.approved).sort((a, b) => a.order - b.order);
   },
 });
