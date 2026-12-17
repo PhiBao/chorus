@@ -5,7 +5,7 @@ Date: 2026-12-17 (UTC). Evidence: real call summaries in `/tmp/opencode/voice-sp
 ## What was set up
 
 - **Photon Beta 2.0** project `chorus`, US SMS/Voice number (masked in docs), default Voice profile with SIP outbound credential (digest rotated to MD5 for LiveKit compatibility), LiveKit cookbook followed.
-- **LiveKit Cloud** project `chorus` (region US East), outbound SIP trunk `ST_xXa5QBxjiCWx` → `sip.photon.codes:5061` (TLS, SRTP allowed), caller ID = Photon number, username/password auth.
+- **LiveKit Cloud** project `chorus` (region US East), outbound SIP trunk (`ST_…` redacted) → `sip.photon.codes:5061` (TLS, SRTP allowed), caller ID = Photon number, username/password auth.
 - **Worker** `chorus-worker-kiter` on Fly.io (1 machine, shared-cpu-1x, `min_machines_running = 0`, `auto_stop_machines = stop`); `/call` holds the request open for the duration of the call so the machine stays awake; `/health` cold-starts in ~1s; `/twiml/forward` is a temporary Twilio bridge for validation.
 - **Voice agent** (Python 3.12, `livekit-agents` 1.9.5 + `livekit-plugins-assemblyai` 1.9.5 + `livekit-plugins-openai` 1.9.5):
   - AssemblyAI streaming STT (`assemblyai-stt-3-7-realtime-agent` default) + AssemblyAI TTS.
@@ -28,7 +28,7 @@ Date: 2026-12-17 (UTC). Evidence: real call summaries in `/tmp/opencode/voice-sp
 
 - Call connects: **PASS** (Photon SIP → LiveKit room → agent; multiple real calls).
 - Discloses AI: **PASS** (transcripts show "I'm an AI helper calling for Kiter…").
-- Gets explicit consent + ≥60s of real human speech: **PENDING** — the first connected human destination answered was an IVR, and the forwarded call was not answered (04:00 local time at destination). The consent gate is implemented and unit-tested; the human consent call is scheduled for a reasonable local hour during T19 validation.
+- Gets explicit consent + ≥60s of real human speech: **PENDING** — the first connected human destination answered was an IVR, and the forwarded call was not answered (04:00 local time at destination). The consent gate is implemented and unit-tested; the human consent call is still pending (see `docs/validation.md`).
 - Transcribes speech + responds naturally: **PASS** (AssemblyAI streaming transcript + LLM replies on IVR speech).
 - Recording available: **PASS** (real WAV files, 19s / 94s / 78s).
 
