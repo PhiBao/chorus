@@ -1,4 +1,4 @@
-import { mutation, query } from './_generated/server';
+import { internalMutation, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireOwnerId, requireOwnedFilm } from './lib/authz';
 import { isValidTimezone } from './lib/quietHours';
@@ -11,7 +11,6 @@ import {
   normalizeTone,
   normalizeWindow,
 } from './lib/validation';
-import { Id } from './_generated/dataModel';
 
 function generateShareToken(): string {
   const bytes = new Uint8Array(LIMITS.SHARE_TOKEN_BYTES);
@@ -253,3 +252,14 @@ export const getByShareToken = query({
 function normalizeOccasionSafe(value: string): string {
   return normalizeOccasion(value);
 }
+
+
+export const setPlan = internalMutation({
+  args: { filmId: v.id('films'), plan: v.any() },
+  handler: async (ctx, args) => {
+    const film = await ctx.db.get(args.filmId);
+    assert(film, 'Film not found');
+    await ctx.db.patch(args.filmId, { plan: args.plan, status: 'ready_to_direct', updatedAt: Date.now() });
+    return { ok: true };
+  },
+});

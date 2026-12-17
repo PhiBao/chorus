@@ -1,4 +1,4 @@
-import { mutation, query } from './_generated/server';
+import { internalQuery, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireOwnedFilm } from './lib/authz';
 import { LIMITS, assert, cleanName } from './lib/validation';
@@ -125,3 +125,43 @@ export const listByFilm = query({
 });
 
 export type { Id };
+
+
+export const getPlanInput = internalQuery({
+  args: { filmId: v.id('films') },
+  handler: async (ctx, args) => {
+    const film = await ctx.db.get(args.filmId);
+    if (!film) return null;
+    const clips = await ctx.db
+      .query('clips')
+      .withIndex('by_film', (q) => q.eq('filmId', args.filmId))
+      .collect();
+    const approved = clips.filter((c) => c.approved).sort((a, b) => a.order - b.order);
+    const withDurations = await Promise.all(
+      approved.map(async (clip) => {
+        const call = await ctx.db.get(clip.callId);
+        const durationSec = call ? Math.max(1, Math.round((call.durationSec ?? call.recordingSeconds ?? (clip.endMs - clip.startMs) / 1000))) : Math.max(1, Math.round((clip.endMs - clip.startMs) / 1000));
+        return {
+          _id: clip._id,
+          order: clip.order,
+          creditName: clip.creditName,
+          creditRelationship: clip.creditRelationship,
+          startMs: clip.startMs,
+          endMs: clip.endMs,
+          transcriptExcerpt: clip.transcriptExcerpt,
+          durationSec,
+        };
+      }),
+    );
+    return {
+      film: {
+        recipientName: film.recipientName,
+        relationship: film.relationship,
+        occasion: film.occasion,
+        prompt: film.prompt,
+        tone: film.tone,
+      },
+      clips: withDurations,
+    };
+  },
+});
