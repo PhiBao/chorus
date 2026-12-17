@@ -25,6 +25,7 @@ export default defineSchema({
     status: v.union(
       v.literal('draft'),
       v.literal('calling'),
+      v.literal('calls_complete'),
       v.literal('ready_to_direct'),
       v.literal('rendering'),
       v.literal('ready'),

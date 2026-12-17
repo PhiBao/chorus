@@ -6,6 +6,7 @@ decide when a call must end.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import re
 
 DISCLOSURE_VERSION = "v1"
 
@@ -13,6 +14,20 @@ MAX_SECONDS_DEFAULT = 360
 MAX_FOLLOWUPS = 2
 
 # Phrases that must end the call politely without recording/using the story.
+OPT_OUT_PHRASES = (
+    "take me off",
+    "remove my number",
+    "stop calling",
+    "do not call me",
+    "don't call me",
+)
+MINOR_PHRASES = (
+    "i'm a minor",
+    "i am a minor",
+    "i am under 18",
+    "i'm under 18",
+    "under eighteen",
+)
 END_PHRASES = (
     "don't record",
     "do not record",
@@ -21,14 +36,10 @@ END_PHRASES = (
     "not comfortable",
     "don't want to",
     "do not want to",
-    "take me off",
-    "remove my number",
-    "i'm a minor",
-    "i am a minor",
-    "i am under 18",
-    "i'm under 18",
+    "i do not consent",
+    "i don't consent",
+    "no recording",
 )
-
 WRONG_NUMBER_PHRASES = (
     "wrong number",
     "who is this",
@@ -37,6 +48,12 @@ WRONG_NUMBER_PHRASES = (
     "do not know them",
     "no one by that name",
 )
+RECORDING_QUESTION_RE = re.compile(r"\b(record|recording|clip of your voice)\b", re.I)
+AFFIRMATIVE_RE = re.compile(
+    r"\b(yes|yeah|yep|yup|sure|okay|ok|go ahead|that's fine|that is fine|i consent|you can record|you may record|please record)\b",
+    re.I,
+)
+NEGATIVE_RE = re.compile(r"\b(no|nope|don't|do not|not comfortable|stop|i do not consent|i don't consent|no recording)\b", re.I)
 
 
 @dataclass
@@ -67,8 +84,8 @@ OPENING (say this first, in your own natural words, short sentences):
 1. Say hello and say clearly that you are an AI helper calling for {ctx.organizer_name}.
 2. Ask if now is an okay time to talk for a few minutes.
 3. Explain you are collecting one memory of {ctx.recipient_name} for a film.
-4. Ask permission to record the call and use a short clip of their voice in the film.
-   Do not continue with the interview until they clearly say yes to recording.
+4. After they agree to talk, ask permission to record as a separate, clear question: "May I record this call and use a short clip of your voice in the film? Please say yes or no to recording."
+   Do not continue with the interview or start recording until they clearly say yes to recording.
    If they say no, thank them warmly, do not record or keep their story, and end the call.
 
 INTERVIEW:
@@ -87,14 +104,47 @@ INTERVIEW:
 
 
 def should_end_call(transcript: str) -> str | None:
-    """Return a reason if the latest contributor text requires ending the call."""
+    """Return a terminal reason if contributor text requires ending the call."""
     text = (transcript or "").lower()
+    for phrase in OPT_OUT_PHRASES:
+        if phrase in text:
+            return "opt_out"
+    for phrase in MINOR_PHRASES:
+        if phrase in text:
+            return "minor_declined"
     for phrase in END_PHRASES:
         if phrase in text:
-            return "declined_or_minor"
+            return "declined"
     for phrase in WRONG_NUMBER_PHRASES:
         if phrase in text:
             return "wrong_number"
+    return None
+
+
+def assistant_asked_recording(text: str) -> bool:
+    """True when the assistant's turn actually asks about recording/clip permission."""
+    if not text:
+        return False
+    return bool(RECORDING_QUESTION_RE.search(text)) and ("?" in text or "permission" in text.lower() or "alright" in text.lower() or "may i" in text.lower() or "can i" in text.lower())
+
+
+def consent_response(text: str, asked: bool) -> bool | None:
+    """Return True/False for a recording-consent response, or None if ambiguous/not asked.
+
+    Only call this after the assistant has explicitly asked the recording question. Word
+    boundaries prevent false positives like "yesterday" or "look" marking consent.
+    """
+    if not asked:
+        return None
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return None
+    if should_end_call(cleaned) is not None:
+        return False
+    if NEGATIVE_RE.search(cleaned):
+        return False
+    if AFFIRMATIVE_RE.search(cleaned):
+        return True
     return None
 
 

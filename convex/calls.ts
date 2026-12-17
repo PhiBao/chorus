@@ -80,6 +80,42 @@ async function applyStatus(
   return patch;
 }
 
+async function recordOptOutForPhone(ctx: any, phone: string, reason?: string) {
+  const hash = await phoneHash(phone);
+  const existing = await ctx.db
+    .query('optOuts')
+    .withIndex('by_phoneHash', (q: any) => q.eq('phoneHash', hash))
+    .unique();
+  if (!existing) {
+    await ctx.db.insert('optOuts', { phoneHash: hash, reason, createdAt: Date.now() });
+  }
+  const contributors = await ctx.db
+    .query('contributors')
+    .withIndex('by_phone', (q: any) => q.eq('phone', phone))
+    .collect();
+  for (const contributor of contributors) {
+    await ctx.db.patch(contributor._id, { status: 'opted_out', updatedAt: Date.now() });
+  }
+  return { affected: contributors.length };
+}
+
+async function rollupFilmStatus(ctx: any, filmId: Id<'films'>) {
+  const film = await ctx.db.get(filmId);
+  if (!film || film.status !== 'calling') return;
+  const calls = await ctx.db
+    .query('calls')
+    .withIndex('by_film', (q: any) => q.eq('filmId', filmId))
+    .collect();
+  const inProgress = calls.some((c: any) => c.status === 'queued' || c.status === 'calling' || c.status === 'connected');
+  if (inProgress) return;
+  const clips = await ctx.db
+    .query('clips')
+    .withIndex('by_film', (q: any) => q.eq('filmId', filmId))
+    .collect();
+  const status = clips.some((c: any) => c.approved) ? 'ready_to_direct' : 'calls_complete';
+  await ctx.db.patch(filmId, { status, updatedAt: Date.now() });
+}
+
 export const createQueued = internalMutation({
   args: { filmId: v.id('films'), contributorId: v.id('contributors') },
   handler: async (ctx, args) => {
@@ -126,7 +162,8 @@ export const createQueued = internalMutation({
       updatedAt: now,
     });
     await ctx.db.patch(args.contributorId, { attempts: attempt, updatedAt: now });
-    await ctx.db.patch(args.filmId, { status: film.status === 'draft' ? 'calling' : film.status, updatedAt: now });
+    const nextFilmStatus = film.status === 'draft' || film.status === 'calls_complete' ? 'calling' : film.status;
+    await ctx.db.patch(args.filmId, { status: nextFilmStatus, updatedAt: now });
     return { callId, roomName, attempt };
   },
 });
@@ -251,6 +288,7 @@ export const finalize = internalMutation({
       },
       at: now,
     });
+    await rollupFilmStatus(ctx, call.filmId);
     return { ok: true };
   },
 });
@@ -258,22 +296,8 @@ export const finalize = internalMutation({
 export const recordOptOut = internalMutation({
   args: { phone: v.string(), reason: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    const hash = await phoneHash(args.phone);
-    const existing = await ctx.db
-      .query('optOuts')
-      .withIndex('by_phoneHash', (q) => q.eq('phoneHash', hash))
-      .unique();
-    if (!existing) {
-      await ctx.db.insert('optOuts', { phoneHash: hash, reason: args.reason, createdAt: Date.now() });
-    }
-    const contributors = await ctx.db
-      .query('contributors')
-      .withIndex('by_phone', (q) => q.eq('phone', args.phone))
-      .collect();
-    for (const contributor of contributors) {
-      await ctx.db.patch(contributor._id, { status: 'opted_out', updatedAt: Date.now() });
-    }
-    return { ok: true, affected: contributors.length };
+    const { affected } = await recordOptOutForPhone(ctx, args.phone, args.reason);
+    return { ok: true, affected };
   },
 });
 
@@ -394,6 +418,12 @@ export const ingestWorkerEvent = internalMutation({
       await ctx.db.patch(callId, { consentRecording: true, updatedAt: now });
     } else if (args.type === 'consent.declined') {
       await ctx.db.patch(callId, { consentRecording: false, outcome: String(data.reason ?? 'declined'), updatedAt: now });
+    } else if (args.type === 'optout.requested') {
+      await ctx.db.patch(callId, { outcome: 'opt_out', updatedAt: now });
+      const contributor = await ctx.db.get(call.contributorId);
+      if (contributor) await recordOptOutForPhone(ctx, contributor.phone, String(data.reason ?? 'call_request'));
+    } else if (args.type === 'wrong_number.detected') {
+      await ctx.db.patch(callId, { outcome: 'wrong_number', updatedAt: now });
     }
     return { ok: true };
   },
@@ -420,31 +450,48 @@ export const finalizeFromWorker = internalMutation({
     let call = await ctx.db.get(callId);
     if (!call) return { ok: false, error: 'call not found' };
     if (TERMINAL.has(call.status)) return { ok: true, alreadyFinalized: true };
-    if (args.status === 'completed' && call.status !== 'connected') {
-      if (call.status === 'queued') {
-        await applyStatus(ctx, call, 'calling', {});
-        call = await ctx.db.get(callId);
-      }
-      if (call && call.status === 'calling') {
-        await applyStatus(ctx, call, 'connected', {});
-        call = await ctx.db.get(callId);
-      }
-    }
-    if (call && (call.status === 'queued' || call.status === 'calling') && args.status !== 'completed') {
-      if (call.status === 'queued') {
-        await applyStatus(ctx, call, 'calling', {});
-        call = await ctx.db.get(callId);
-      }
-    }
-    if (!call) return { ok: false, error: 'call not found' };
     assert(TERMINAL.has(args.status), 'finalize requires a terminal status');
+    const effectiveConsent = args.consentRecording ?? call.consentRecording;
     let storageId: Id<'_storage'> | undefined;
     if (args.recordingStorageId) {
       const candidate = args.recordingStorageId as Id<'_storage'>;
-      const url = await ctx.storage.getUrl(candidate);
+      if (effectiveConsent !== true) {
+        try {
+          await ctx.storage.delete(candidate);
+        } catch {
+          // best-effort cleanup of an unconsented upload
+        }
+        return { ok: false, error: 'Recording without consent is not allowed' };
+      }
+      let url: string | null = null;
+      try {
+        url = await ctx.storage.getUrl(candidate);
+      } catch {
+        url = null;
+      }
       if (!url) return { ok: false, error: 'recording not found' };
       storageId = candidate;
     }
+    if (call.status === 'queued' && args.status !== 'failed') {
+      await applyStatus(ctx, call, 'calling', {});
+      call = await ctx.db.get(callId);
+    }
+    if (
+      call &&
+      call.status === 'calling' &&
+      (args.status === 'completed' ||
+        args.status === 'declined' ||
+        args.status === 'wrong_number' ||
+        args.status === 'minor_declined')
+    ) {
+      await applyStatus(ctx, call, 'connected', {});
+      call = await ctx.db.get(callId);
+    }
+    if (call && call.status === 'queued' && args.status === 'failed') {
+      await applyStatus(ctx, call, 'calling', {});
+      call = await ctx.db.get(callId);
+    }
+    if (!call) return { ok: false, error: 'call not found' };
     const now = Date.now();
     const patch = await applyStatus(ctx, call, args.status, {
       error: args.error,
@@ -468,7 +515,11 @@ export const finalizeFromWorker = internalMutation({
       data: { durationSec: args.durationSec, recordingSeconds: args.recordingSeconds, error: args.error },
       at: now,
     });
-    const effectiveConsent = args.consentRecording ?? call.consentRecording;
+    if (args.outcome === 'opt_out') {
+      const contributor = await ctx.db.get(call.contributorId);
+      if (contributor) await recordOptOutForPhone(ctx, contributor.phone, 'call_request');
+    }
+    await rollupFilmStatus(ctx, call.filmId);
     if (args.status === 'completed' && effectiveConsent === true) {
       await ctx.scheduler.runAfter(0, internal.memories.rememberCall, { callId });
     }

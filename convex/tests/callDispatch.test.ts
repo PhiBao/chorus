@@ -74,4 +74,44 @@ describe('worker callbacks', () => {
     const unknown = await t.mutation(internal.calls.finalizeFromWorker, { callId: 'not-an-id', status: 'failed' });
     expect(unknown.ok).toBe(false);
   });
+
+  it('refuses to store a recording when consent was not given and cleans up the blob', async () => {
+    const { t, a, filmId, callId } = await setup();
+    const storageId = await t.run(async (ctx) => await ctx.storage.store(new Blob(['RIFF'], { type: 'audio/wav' })));
+    const result = await t.mutation(internal.calls.finalizeFromWorker, {
+      callId,
+      status: 'completed',
+      durationSec: 40,
+      recordingStorageId: storageId,
+      recordingSeconds: 39,
+      consentRecording: false,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('without consent');
+    const remainingUrl = await t.run(async (ctx) => await ctx.storage.getUrl(storageId));
+    expect(remainingUrl).toBeNull();
+    const calls = await a.query(api.calls.listByFilm, { filmId });
+    expect(calls[0].status).toBe('queued');
+  });
+
+  it('persists opt-out requested during a call and marks the film calls_complete after terminal calls', async () => {
+    const { t, a, filmId, callId } = await setup();
+    await t.mutation(internal.calls.ingestWorkerEvent, { callId, type: 'call.dialing' });
+    await t.mutation(internal.calls.ingestWorkerEvent, { callId, type: 'call.connected' });
+    await t.mutation(internal.calls.ingestWorkerEvent, { callId, type: 'optout.requested', data: { reason: 'call_request' } });
+    await t.mutation(internal.calls.finalizeFromWorker, { callId, status: 'declined', outcome: 'opt_out', consentRecording: false });
+    const contributors = await a.query(api.contributors.listByFilm, { filmId });
+    expect(contributors[0].status).toBe('opted_out');
+    const film = await a.query(api.films.get, { filmId });
+    expect(film.film.status).toBe('calls_complete');
+  });
+
+  it('maps wrong_number and minor_declined terminal statuses', async () => {
+    const { t, a, filmId, callId } = await setup();
+    await t.mutation(internal.calls.finalizeFromWorker, { callId, status: 'wrong_number', consentRecording: false });
+    const calls = await a.query(api.calls.listByFilm, { filmId });
+    expect(calls[0].status).toBe('wrong_number');
+    const film = await a.query(api.films.get, { filmId });
+    expect(film.film.status).toBe('calls_complete');
+  });
 });

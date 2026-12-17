@@ -29,7 +29,16 @@ from livekit.plugins import openai as lk_openai
 import sentry_sdk
 from .events import post_call_complete, post_event, upload_recording
 from render.server import router as render_router
-from .script import CallContext, DISCLOSURE_VERSION, MAX_SECONDS_DEFAULT, build_instructions, mask_phone, should_end_call
+from .script import (
+    CallContext,
+    DISCLOSURE_VERSION,
+    MAX_SECONDS_DEFAULT,
+    assistant_asked_recording,
+    build_instructions,
+    consent_response,
+    mask_phone,
+    should_end_call,
+)
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
@@ -54,6 +63,16 @@ class RemoteAudioRecorder:
         self._pcm = bytearray()
         self._tasks: set[asyncio.Task[None]] = set()
         self._sample_rate = 16000
+        self._enabled = False
+
+    def enable(self) -> None:
+        """Start retaining audio only after explicit recording consent."""
+        self._enabled = True
+
+    def discard(self) -> None:
+        """Drop any retained audio and stop retaining more (consent revoked/declined)."""
+        self._enabled = False
+        self._pcm.clear()
 
     def attach(self, room: rtc.Room, agent_identity: str) -> None:
         def on_track(track: rtc.RemoteTrack, publication: rtc.RemoteTrackPublication, participant: rtc.RemoteParticipant):
@@ -67,6 +86,8 @@ class RemoteAudioRecorder:
         try:
             stream = rtc.AudioStream(track, sample_rate=self._sample_rate, num_channels=1)
             async for event in stream:
+                if not self._enabled:
+                    continue
                 frame = event.frame
                 self._pcm.extend(bytes(frame.data))
         except Exception as exc:  # noqa: BLE001
@@ -77,6 +98,9 @@ class RemoteAudioRecorder:
             task.cancel()
         if self._tasks:
             await asyncio.gather(*self._tasks, return_exceptions=True)
+        if not self._enabled or not self._pcm:
+            self._pcm.clear()
+            return 0
         self.out_path.parent.mkdir(parents=True, exist_ok=True)
         with wave.open(str(self.out_path), "wb") as wf:
             wf.setnchannels(1)
@@ -141,7 +165,7 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
     recorder = RemoteAudioRecorder(wav_path)
     lkapi = api.LiveKitAPI(livekit_url, livekit_key, livekit_secret)
     transcript: list[dict[str, Any]] = []
-    consent_state = {"recording": False, "declined": False}
+    consent_state = {"asked": False, "recording": False, "declined": False, "reason": None}
 
     try:
         async with http_context.open():
@@ -170,15 +194,32 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
                     return
                 transcript.append({"role": "user", "text": text, "at": time.time()})
                 asyncio.create_task(emit("transcript.turn", {"role": "user", "text": text}))
-                lowered = text.lower()
-                if any(p in lowered for p in ("i consent", "yes", "okay", "ok", "sure", "go ahead", "that's fine")):
-                    if not consent_state["recording"]:
-                        consent_state["recording"] = True
-                        asyncio.create_task(emit("consent.recorded", {"recordingConsent": True}))
                 reason = should_end_call(text)
-                if reason == "declined_or_minor":
-                    consent_state["declined"] = True
-                    asyncio.create_task(emit("consent.declined", {"reason": reason}))
+                if reason:
+                    if not consent_state["declined"]:
+                        consent_state["declined"] = True
+                        consent_state["reason"] = reason
+                        if consent_state["recording"]:
+                            consent_state["recording"] = False
+                            recorder.discard()
+                        if reason == "opt_out":
+                            asyncio.create_task(emit("optout.requested", {"reason": "call_request"}))
+                        if reason == "wrong_number":
+                            asyncio.create_task(emit("wrong_number.detected", {}))
+                        else:
+                            asyncio.create_task(emit("consent.declined", {"reason": reason}))
+                    return
+                if not consent_state["recording"]:
+                    decision = consent_response(text, bool(consent_state["asked"]))
+                    if decision is True:
+                        consent_state["recording"] = True
+                        consent_state["reason"] = None
+                        recorder.enable()
+                        asyncio.create_task(emit("consent.recorded", {"recordingConsent": True}))
+                    elif decision is False:
+                        consent_state["declined"] = True
+                        consent_state["reason"] = "declined"
+                        asyncio.create_task(emit("consent.declined", {"reason": "declined"}))
 
             @session.on("conversation_item_added")
             def on_item(ev: Any) -> None:
@@ -190,6 +231,8 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
                 if role == "assistant" and text:
                     transcript.append({"role": "assistant", "text": text, "at": time.time()})
                     asyncio.create_task(emit("transcript.turn", {"role": "assistant", "text": text}))
+                    if assistant_asked_recording(text):
+                        consent_state["asked"] = True
 
             @session.on("error")
             def on_error(ev: Any) -> None:
@@ -219,7 +262,8 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
                 instructions=(
                     f"Someone just answered the phone. Greet {ctx.contributor_name} now, say you are an AI "
                     f"helper calling for {ctx.organizer_name}, ask if now is an okay time, explain you want "
-                    f"one memory of {ctx.recipient_name}, and ask permission to record and use a short clip."
+                    f"one memory of {ctx.recipient_name}. Ask permission to record as a separate question and "
+                    f"wait for a clear yes or no before recording or starting the interview."
                 )
             )
 
@@ -259,17 +303,28 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
         except Exception:  # noqa: BLE001
             pass
         summary["recordingSeconds"] = await recorder.close()
-        summary["recordingPath"] = str(wav_path)
+        if consent_state.get("recording"):
+            summary["recordingPath"] = str(wav_path)
+        else:
+            wav_path.unlink(missing_ok=True)
+            summary["recordingPath"] = None
         summary["transcript"] = transcript
         summary_path.write_text(json.dumps(summary, indent=2))
         log.info("call %s finished status=%s duration=%s", call_id, summary.get("status"), summary.get("durationSec"))
         if callback_url:
             storage_id = None
-            if summary.get("recordingSeconds", 0) > 0:
+            if consent_state.get("recording") and summary.get("recordingSeconds", 0) > 0:
                 storage_id = await upload_recording(callback_url, shared_secret, call_id, str(wav_path))
-            final_status = "failed"
-            if summary.get("status") == "completed":
-                final_status = "declined" if consent_state.get("declined") else "completed"
+            if summary.get("status") == "failed":
+                final_status = "failed"
+            else:
+                reason = consent_state.get("reason")
+                final_status = {
+                    "opt_out": "declined",
+                    "minor_declined": "minor_declined",
+                    "wrong_number": "wrong_number",
+                    "declined": "declined",
+                }.get(str(reason or ""), "completed")
             transcript_text = " ".join(f"{t['role']}: {t['text']}" for t in transcript)
             payload = {
                 "callId": call_id,
@@ -280,6 +335,7 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
                 "transcript": transcript,
                 "transcriptText": transcript_text,
                 "consentRecording": bool(consent_state.get("recording")),
+                "outcome": consent_state.get("reason"),
                 "error": summary.get("error"),
             }
             await post_call_complete(callback_url, shared_secret, {k: v for k, v in payload.items() if v is not None})
@@ -303,7 +359,7 @@ async def health() -> dict[str, Any]:
 async def start_call(payload: dict[str, Any], x_worker_secret: str | None = Header(default=None)) -> dict[str, Any]:
     """Runs the call and holds the HTTP request open so Fly keeps the machine awake until the call ends."""
     expected = os.getenv("WORKER_SHARED_SECRET")
-    if expected and x_worker_secret != expected:
+    if not expected or x_worker_secret != expected:
         raise HTTPException(status_code=401, detail="unauthorized")
     call_id = str(payload.get("callId") or "")
     if not call_id or not payload.get("phone"):
