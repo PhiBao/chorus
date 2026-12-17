@@ -25,6 +25,10 @@ All items below are real runs from 2026-12-17 (UTC). Personal phone numbers and 
 
 - `memories:rememberFilm` stored film facts; `memories:recallForFilm` returned: `"Mom (son) — Birthday. Prompt: a favorite memory of Mom. Tone: warm. People: Clinic test line (friend)."`.
 
+## 4b. Mastra SDK check
+
+- Live `@mastra/core` `Agent.generate()` call against Fireworks `auto` returned valid JSON (`{"ok": true, "model": "test"}`). This verifies SDK connectivity; a real editorial plan still awaits a consented clip.
+
 ## 5. Monitoring (Sentry)
 
 - Test event delivered to Sentry project `kiters-code / python-fastapi` from the worker SDK (`sentry_sdk.capture_message`).

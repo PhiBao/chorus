@@ -17,6 +17,7 @@ Date: 2026-12-17 (UTC). Honest status: technical pipeline validated on real call
 | FFmpeg film render | PASS | Worker `/render` produced a real 24.5s 1080p MP4 from the real call recording + Treg scene (1.38 MB), and a 26.7s 1080p MP4 (1.75 MB) with real photo montage + Treg Lyria score |
 | Supermemory store + recall | PASS | `memories:rememberFilm` → `recallForFilm` returned the stored film fact (`convex/memories.ts`) |
 | Sentry event delivery | PASS | Test message delivered to Sentry project `kiters-code / python-fastapi` |
+| Mastra live agent call | PASS (SDK test) | Live `@mastra/core` Agent.generate() against Fireworks `auto` returned valid JSON; real consented-clip plan still pending |
 | Full app flow (create film → call → live board → recording) | PASS (technical) | Film "Mom" in production, attempt 2 completed with recording; consent false so clip approval correctly disabled |
 
 ## What is missing (known gap)

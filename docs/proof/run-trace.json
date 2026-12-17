@@ -86,5 +86,11 @@
       "photo montage",
       "Treg Lyria score"
     ]
+  },
+  "mastraLiveTest": {
+    "agent": "@mastra/core",
+    "provider": "Fireworks auto",
+    "result": "valid JSON returned",
+    "scope": "SDK connectivity test, not a consented-clip plan"
   }
 }
