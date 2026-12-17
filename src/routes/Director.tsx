@@ -30,12 +30,15 @@ export function Director() {
   const filmQuery = useQuery(api.films.get, filmId && user ? { filmId: filmId as never } : 'skip');
   const clipsQuery = useQuery(api.clips.listByFilm, filmId && user ? { filmId: filmId as never } : 'skip');
   const scenesQuery = useQuery(api.scenes.listByFilm, filmId && user ? { filmId: filmId as never } : 'skip');
+  const renderQuery = useQuery(api.renders.getLatest, filmId && user ? { filmId: filmId as never } : 'skip');
 
   const planAction = useAction(api.editor.planFilmForOwner);
   const scenesAction = useAction(api.scenes.generateForFilm);
   const updatePlan = useMutation(api.films.updatePlan);
+  const renderAction = useAction(api.renders.startRender);
 
-  const film = filmQuery?.film as (Record<string, unknown> & { plan?: Plan; recipientName: string; occasion: string; status: string; costHedraCents: number }) | undefined;
+  const film = filmQuery?.film as (Record<string, unknown> & { plan?: Plan; recipientName: string; occasion: string; status: string; costHedraCents: number; shareToken?: string }) | undefined;
+  const render = renderQuery as { status: string; assetUrl?: string | null; error?: string } | null | undefined;
   const clips = (clipsQuery ?? []) as unknown as Clip[];
   const scenes = (scenesQuery ?? []) as unknown as Scene[];
 
@@ -134,6 +137,22 @@ export function Director() {
   }
 
   const totalSeconds = plan ? plan.chapters.reduce((sum, ch) => sum + (ch.endMs - ch.startMs) / 1000, 0) : 0;
+
+  async function onRender() {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await renderAction({ filmId: filmId as never });
+      show(res.ok ? 'Film rendered.' : res.error ?? 'Render failed', res.ok ? 'info' : 'error');
+      if (!res.ok) setError(res.error ?? 'Render failed');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Render failed';
+      setError(message);
+      show(message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <AppShell>
@@ -269,12 +288,43 @@ export function Director() {
                   </div>
                 ) : null}
               </div>
-              <div className="rounded-md border border-dashed border-paper-line p-5 text-sm text-ink-soft">
-                <p className="font-mono text-xs uppercase tracking-wider text-muted">Next</p>
-                <p className="mt-2">
-                  Once scenes are ready, the film render step assembles voices, scenes, captions and credits into a
-                  private premiere link.
-                </p>
+              <div className="rounded-md border border-paper-line bg-paper p-5">
+                <p className="font-mono text-xs uppercase tracking-wider text-muted">Make the film</p>
+                {render ? (
+                  <div className="mt-2 flex items-center gap-2">
+                    <StatusPill status={render.status === 'ready' ? 'ready' : render.status === 'failed' ? 'failed' : 'rendering'} label={render.status} />
+                    {render.error ? <span className="text-xs text-error">{render.error}</span> : null}
+                  </div>
+                ) : null}
+                {render?.assetUrl ? (
+                  <div className="mt-4 space-y-3">
+                    <video controls src={render.assetUrl} className="w-full rounded-sm bg-theater" preload="metadata" />
+                    <div className="flex flex-wrap gap-2">
+                      <a href={render.assetUrl} download className="rounded-sm border border-paper-line px-3 py-2 text-sm hover:bg-paper-deep">
+                        Download MP4
+                      </a>
+                      {film.shareToken ? (
+                        <Link to={`/f/${film.shareToken}`} className="rounded-sm bg-ink px-3 py-2 text-sm text-paper hover:bg-ink-soft">
+                          Open premiere
+                        </Link>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p className="mt-2 text-sm text-ink-soft">
+                      Assemble the approved voices, generated scenes, captions and credits into a 1080p film.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy || !plan}
+                      onClick={() => void onRender()}
+                      className="mt-4 w-full rounded-sm bg-vermilion px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-deep disabled:opacity-50"
+                    >
+                      {busy ? 'Rendering…' : render?.status === 'failed' ? 'Retry render' : 'Make the film'}
+                    </button>
+                  </>
+                )}
               </div>
             </aside>
           </div>

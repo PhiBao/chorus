@@ -326,6 +326,12 @@ export const generateForFilm = action({
 export const listInternal = internalQuery({
   args: { filmId: v.id('films') },
   handler: async (ctx, args) => {
-    return await ctx.db.query('scenes').withIndex('by_film', (q) => q.eq('filmId', args.filmId)).collect();
+    const scenes = await ctx.db.query('scenes').withIndex('by_film', (q) => q.eq('filmId', args.filmId)).collect();
+    return await Promise.all(
+      scenes.map(async (scene) => ({
+        ...scene,
+        assetUrl: scene.assetStorageId ? await ctx.storage.getUrl(scene.assetStorageId) : null,
+      })),
+    );
   },
 });

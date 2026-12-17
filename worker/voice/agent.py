@@ -27,6 +27,7 @@ from livekit.plugins import assemblyai
 from livekit.plugins import openai as lk_openai
 
 from .events import post_call_complete, post_event, upload_recording
+from render.server import router as render_router
 from .script import CallContext, DISCLOSURE_VERSION, MAX_SECONDS_DEFAULT, build_instructions, mask_phone, should_end_call
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -266,7 +267,7 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
             if summary.get("status") == "completed":
                 final_status = "declined" if consent_state.get("declined") else "completed"
             transcript_text = " ".join(f"{t['role']}: {t['text']}" for t in transcript)
-            await post_call_complete(callback_url, shared_secret, {
+            payload = {
                 "callId": call_id,
                 "status": final_status,
                 "durationSec": summary.get("durationSec"),
@@ -276,7 +277,8 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
                 "transcriptText": transcript_text,
                 "consentRecording": bool(consent_state.get("recording")),
                 "error": summary.get("error"),
-            })
+            }
+            await post_call_complete(callback_url, shared_secret, {k: v for k, v in payload.items() if v is not None})
 
     return summary
 
@@ -284,6 +286,7 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
 # ---- HTTP service for Convex dispatch (T06) ----
 
 app = FastAPI(title="chorus-voice-worker")
+app.include_router(render_router)
 _active: dict[str, asyncio.Task[Any]] = {}
 
 
