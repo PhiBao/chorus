@@ -1,0 +1,30 @@
+# Proof artifacts
+
+All items below are real runs from 2026-12-17 (UTC). Personal phone numbers and raw private audio are not committed.
+
+## 1. Real outbound call pipeline
+
+- Photon SIP → LiveKit Cloud → Fly worker (`chorus-worker-kiter.fly.dev`) → AssemblyAI streaming STT/TTS → Fireworks `auto` LLM.
+- Real calls placed and answered (Twilio test number / clinic IVR): durations 20.9s, 95.9s, 79.8s; recordings and transcripts in `/tmp/opencode/voice-spike/` (local, not committed).
+- Sanitized call log: `docs/spikes/voice-call.md`.
+- Production app call (film "Mom"): recording stored in Convex storage; live transcript and completion visible in the calling board.
+
+## 2. Real image generation (Treg)
+
+- `scenes:submitScene` on prod → Treg `replicate.image-gen.flux-schnell` prediction `ct6xybgy65rzr0d2gqv90n3mhr` → PNG stored in Convex storage, scene `k97e5rgzc8gwjyfwp9yky4eg9x8m9fxe`, status `ready`, cost 1¢. Details: `docs/spikes/treg-media.md`.
+
+## 3. Real film render
+
+- Fly worker `POST /render` with a manifest built from the real call recording + Treg scene produced a 24.5s 1080p H.264/AAC MP4 (1.38 MB). Local test file `/tmp/opencode/test-film.mp4`; renderer code `worker/render/ffmpeg_plan.py`.
+
+## 4. Real memory (Supermemory)
+
+- `memories:rememberFilm` stored film facts; `memories:recallForFilm` returned: `"Mom (son) — Birthday. Prompt: a favorite memory of Mom. Tone: warm. People: Clinic test line (friend)."`.
+
+## 5. Monitoring (Sentry)
+
+- Test event delivered to Sentry project `kiters-code / python-fastapi` from the worker SDK (`sentry_sdk.capture_message`).
+
+## 6. Consent record status
+
+See `docs/proof/consent-record.md` — the consent-first script was spoken and recorded on real calls; explicit human recording consent is **pending** (the answered line was an IVR; the forwarded personal call was unanswered). No clip was approved without consent; the server rejects it.

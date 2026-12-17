@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-17",
+  "event": "Build Break",
+  "project": "Chorus",
+  "note": "Redacted trace of real technical runs. Phone numbers omitted. Human consent validation pending.",
+  "calls": [
+    {
+      "id": "spike-1797541415",
+      "provider": "photon-sip -> livekit -> assemblyai -> fireworks/auto",
+      "destination": "US test number (IVR)",
+      "status": "completed",
+      "durationSec": 20.9,
+      "recordingSeconds": 19,
+      "consentRecording": false,
+      "transcriptTurns": 6
+    },
+    {
+      "id": "spike-1797541739",
+      "destination": "US test number (IVR)",
+      "status": "completed",
+      "durationSec": 95.9,
+      "recordingSeconds": 94,
+      "consentRecording": false,
+      "transcriptTurns": 13
+    },
+    {
+      "id": "spike-1797541877",
+      "destination": "US test number forwarded to personal phone (unanswered)",
+      "status": "completed",
+      "durationSec": 79.8,
+      "recordingSeconds": 78,
+      "consentRecording": false,
+      "transcriptTurns": 1
+    }
+  ],
+  "productionCall": {
+    "filmId": "js7305ed58rm77gk65waxe8cn58m97z3",
+    "callAttempt": 1,
+    "status": "completed",
+    "durationSec": 71,
+    "recordingUploaded": true,
+    "callCompleteHttp": 200,
+    "consentRecording": false
+  },
+  "tregScene": {
+    "sceneId": "k97e5rgzc8gwjyfwp9yky4eg9x8m9fxe",
+    "model": "replicate.image-gen.flux-schnell",
+    "providerJobId": "ct6xybgy65rzr0d2gqv90n3mhr",
+    "status": "ready",
+    "costCents": 1
+  },
+  "render": {
+    "worker": "https://chorus-worker-kiter.fly.dev/render",
+    "http": 200,
+    "sizeBytes": 1384481,
+    "durationSec": 24.52,
+    "resolution": "1920x1080",
+    "codecs": "h264/aac"
+  },
+  "supermemory": {
+    "rememberFilm": { "ok": true },
+    "recallForFilm": ["Mom (son) — Birthday. Prompt: a favorite memory of Mom. Tone: warm. People: Clinic test line (friend)."]
+  },
+  "sentry": { "testMessageDelivered": true, "project": "kiters-code / python-fastapi" }
+}
