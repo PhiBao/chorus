@@ -106,6 +106,12 @@ fly deploy --remote-only -a chorus-worker-kiter
 
 Environment variables are listed in `.env.example` (names only) and `worker/.env.example`; set secrets with `npx convex env set` (dev and `--prod`) and `fly secrets import`. Required: `VITE_CONVEX_URL`, `VITE_WORKOS_CLIENT_ID`, `VITE_WORKOS_REDIRECT_URI`, `VITE_SENTRY_DSN`, `WORKOS_*` (auto-provisioned by Convex AuthKit), `FIREWORKS_API_KEY`, `LLM_BASE_URL`, `CALL_AGENT_MODEL`, `TREG_API_KEY`, `SUPERMEMORY_API_KEY`, `SENTRY_DSN`, `WORKER_URL`, `WORKER_SHARED_SECRET`, `PHOTON_API_KEY`, `PHOTON_PROJECT_ID`, `PHOTON_FROM_NUMBER`, `HEDRA_API_KEY` (optional), `LIVEKIT_*`, `ASSEMBLYAI_API_KEY`, `CALL_MAX_SECONDS`.
 
+## Demo
+
+- Timed 4-minute script, pre-warm checklist, primary/backup contributor plan, failure controls and rehearsal log: [docs/demo.md](docs/demo.md)
+- Honest judge Q&A: [docs/qa.md](docs/qa.md)
+- **Rehearsal status:** two timed technical dry runs completed on production; two full human-contributor rehearsals are still pending because no consented contributor was available during their local daytime (see the consent gap in [docs/validation.md](docs/validation.md)). The demo is not presented as ready until that is closed.
+
 ## Verification
 
 | Area | Status | Evidence |
