@@ -3,15 +3,15 @@ export function Mark({ size = 28, className = '' }: { size?: number; className?:
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 64 64"
       className={className}
       role="img"
       aria-label="Chorus mark"
     >
-      <rect x="2" y="3" width="28" height="26" rx="6" fill="var(--ink)" />
-      <rect x="8" y="10" width="3" height="12" rx="1.5" fill="var(--vermilion)" />
-      <rect x="14.5" y="7" width="3" height="18" rx="1.5" fill="var(--paper)" />
-      <rect x="21" y="12" width="3" height="8" rx="1.5" fill="var(--ochre)" />
+      <rect x="2" y="2" width="60" height="60" rx="13" fill="var(--ink)" />
+      <rect x="18" y="21" width="6" height="22" rx="3" fill="var(--vermilion)" />
+      <rect x="29" y="13" width="6" height="38" rx="3" fill="var(--vermilion)" />
+      <rect x="40" y="19" width="6" height="26" rx="3" fill="var(--vermilion)" />
     </svg>
   );
 }
@@ -19,7 +19,7 @@ export function Mark({ size = 28, className = '' }: { size?: number; className?:
 export function Wordmark({ dark = false }: { dark?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <Mark size={24} />
+      <Mark size={26} />
       <span className={`font-display text-[22px] tracking-tight ${dark ? 'text-theater-ink' : 'text-ink'}`}>
         Chorus
       </span>
