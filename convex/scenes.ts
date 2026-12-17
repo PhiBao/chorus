@@ -5,7 +5,16 @@ import { Id } from './_generated/dataModel';
 import { requireOwnedFilm } from './lib/authz';
 import { LIMITS, assert } from './lib/validation';
 import { HEDRA_API_BASE, buildHedraJob, hedraAuthHeader, type HedraKind } from './lib/hedra';
-import { TREG_API_BASE, TREG_COSTS_CENTS, TREG_MODELS, buildTregImageBody, parseReplicatePrediction, tregAuthHeaders } from './lib/treg';
+import {
+  TREG_API_BASE,
+  TREG_COSTS_CENTS,
+  TREG_MODELS,
+  buildTregImageBody,
+  buildTregMusicBody,
+  parseReplicatePrediction,
+  parseTregMusicResponse,
+  tregAuthHeaders,
+} from './lib/treg';
 
 const sceneKind = v.union(v.literal('image'), v.literal('video'), v.literal('music'));
 
@@ -19,10 +28,18 @@ export const reserve = internalMutation({
   handler: async (ctx, args) => {
     const film = await ctx.db.get(args.filmId);
     assert(film, 'Film not found');
-    const useTreg = args.kind === 'image';
+    const useTreg = args.kind === 'image' || args.kind === 'music';
     const job = useTreg ? null : buildHedraJob(args.kind as HedraKind, args.prompt);
-    const estimatedCents = useTreg ? TREG_COSTS_CENTS.image : job!.estimatedCents;
-    const model = useTreg ? TREG_MODELS.image : job!.model;
+    const estimatedCents = args.kind === 'image'
+      ? TREG_COSTS_CENTS.image
+      : args.kind === 'music'
+        ? TREG_COSTS_CENTS.music
+        : job!.estimatedCents;
+    const model = args.kind === 'image'
+      ? TREG_MODELS.image
+      : args.kind === 'music'
+        ? TREG_MODELS.music
+        : job!.model;
     assert(
       film.costHedraCents + estimatedCents <= LIMITS.HEDRA_COST_CAP_CENTS,
       'Media cost cap reached for this film',
@@ -44,7 +61,12 @@ export const reserve = internalMutation({
       costHedraCents: film.costHedraCents + estimatedCents,
       updatedAt: now,
     });
-    return { sceneId, model, input: job ? job.input : buildTregImageBody(args.prompt), estimatedCents };
+    const input = job
+      ? job.input
+      : args.kind === 'music'
+        ? buildTregMusicBody(args.prompt)
+        : buildTregImageBody(args.prompt);
+    return { sceneId, model, input, estimatedCents };
   },
 });
 
@@ -154,6 +176,44 @@ export const submitScene = internalAction({
         return { ok: true, sceneId: reserved.sceneId, providerJobId: prediction.id, model: reserved.model };
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Treg request failed';
+        await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: message });
+        return { ok: false, sceneId: reserved.sceneId, error: message };
+      }
+    }
+    if (args.kind === 'music') {
+      const apiKey = process.env.TREG_API_KEY;
+      if (!apiKey) {
+        await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: 'TREG_API_KEY not set' });
+        return { ok: false, sceneId: reserved.sceneId, error: 'TREG_API_KEY not set' };
+      }
+      await ctx.runMutation(internal.scenes.attachJob, {
+        sceneId: reserved.sceneId,
+        providerJobId: TREG_MODELS.musicModel,
+      });
+      try {
+        const url = `${TREG_API_BASE}/call/${TREG_MODELS.music}?model=${encodeURIComponent(TREG_MODELS.musicModel)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: tregAuthHeaders(apiKey),
+          body: JSON.stringify(buildTregMusicBody(args.prompt)),
+          signal: AbortSignal.timeout(150_000),
+        });
+        const body = await res.json();
+        const audio = parseTregMusicResponse(body?.result ?? body);
+        if (!res.ok || !audio.base64) {
+          const message = `Treg music failed (${res.status})`;
+          await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: message });
+          return { ok: false, sceneId: reserved.sceneId, error: message };
+        }
+        const bytes = Uint8Array.from(atob(audio.base64), (char) => char.charCodeAt(0));
+        const storageId = await ctx.storage.store(new Blob([bytes], { type: audio.mimeType ?? 'audio/mpeg' }));
+        await ctx.runMutation(internal.scenes.markReady, {
+          sceneId: reserved.sceneId,
+          assetStorageId: storageId,
+        });
+        return { ok: true, sceneId: reserved.sceneId, model: reserved.model };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Treg music request failed';
         await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: message });
         return { ok: false, sceneId: reserved.sceneId, error: message };
       }
@@ -322,6 +382,34 @@ export const generateForFilm = action({
   },
 });
 
+
+/** Owner-facing action: generate a 30s score with Treg Lyria and store it for the renderer. */
+export const generateMusicForFilm = action({
+  args: { filmId: v.id('films') },
+  handler: async (ctx, args): Promise<{ ok: boolean; status: string; error?: string }> => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error('Not authenticated');
+    const film = await ctx.runQuery(internal.films.getOwnedForAction, {
+      filmId: args.filmId,
+      ownerId: identity.subject,
+    });
+    if (!film) throw new Error('Film not found');
+    const plan = film.plan as { musicPrompt?: string } | undefined;
+    const prompt = plan?.musicPrompt?.trim() || 'Gentle, warm solo piano with soft strings, slow and hopeful, instrumental';
+    const existing = await ctx.runQuery(internal.scenes.listInternal, { filmId: args.filmId });
+    const ready = existing.find((s) => s.kind === 'music' && s.status === 'ready' && s.assetStorageId);
+    if (ready) return { ok: true, status: 'ready' };
+    const inProgress = existing.find((s) => s.kind === 'music' && (s.status === 'queued' || s.status === 'generating'));
+    if (inProgress) return { ok: true, status: 'generating' };
+    const res = await ctx.runAction(internal.scenes.submitScene, {
+      filmId: args.filmId,
+      kind: 'music',
+      prompt,
+    });
+    if (!res.ok) return { ok: false, status: 'failed', error: res.error };
+    return { ok: true, status: 'ready' };
+  },
+});
 
 export const listInternal = internalQuery({
   args: { filmId: v.id('films') },

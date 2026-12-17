@@ -60,6 +60,14 @@ def validate_manifest(manifest: dict[str, Any]) -> list[str]:
             errors.append(f'chapter {i} duration out of range')
     if manifest.get('musicUrl') and not is_allowed_asset_url(str(manifest['musicUrl'])):
         errors.append('musicUrl not allowed')
+    photos = manifest.get('photos')
+    if photos is not None:
+        if not isinstance(photos, list) or len(photos) > 8:
+            errors.append('photos must be a list of up to 8 URLs')
+        else:
+            for i, photo in enumerate(photos):
+                if not isinstance(photo, str) or not is_allowed_asset_url(photo):
+                    errors.append(f'photo {i} URL not allowed')
     return errors
 
 
@@ -132,6 +140,24 @@ def build_chapter_args(
     args += ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p']
     args += ['-c:a', 'aac', '-b:a', '128k', '-shortest', '-r', '30', out_path]
     return args
+
+
+def build_photo_args(photo_input: str, duration: float, out_path: str) -> list[str]:
+    """Return ffmpeg argv for a short photo montage segment."""
+    vf = (
+        "[0:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
+        f"zoompan=z='min(zoom+0.0004,1.06)':d={max(1, int(duration * 30))}:s=1920x1080:fps=30,format=yuv420p[v]"
+    )
+    return [
+        'ffmpeg', '-y', '-hide_banner', '-loglevel', 'error',
+        '-loop', '1', '-t', f'{duration:.2f}', '-i', photo_input,
+        '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000',
+        '-filter_complex', vf,
+        '-map', '[v]', '-map', '1:a',
+        '-t', f'{duration:.2f}',
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac', '-b:a', '128k', '-shortest', '-r', '30', out_path,
+    ]
 
 
 def build_title_args(text: str, subtitle: str, duration: float, out_path: str, dark: bool = False) -> list[str]:
@@ -222,6 +248,13 @@ async def render_film(manifest: dict[str, Any], out_path: Path) -> None:
             )
             await _run(args)
             segments.append(seg_path)
+
+        for idx, photo_url in enumerate(manifest.get('photos') or []):
+            photo_path = work / f'photo-{idx:02d}.bin'
+            await _download(str(photo_url), photo_path)
+            photo_seg = work / f'{50 + idx:02d}-photo.mp4'
+            await _run(build_photo_args(str(photo_path), 2.2, str(photo_seg)))
+            segments.append(photo_seg)
 
         outro_path = work / '99-outro.mp4'
         await _run(build_title_args(str(manifest.get('outro') or 'Made with Chorus'), '', 3.0, str(outro_path), dark=True))

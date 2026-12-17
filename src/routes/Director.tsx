@@ -18,7 +18,7 @@ type Plan = {
 };
 
 type Clip = { _id: string; order: number; creditName: string; durationSec: number; startMs: number; endMs: number };
-type Scene = { _id: string; clipId?: string; status: string; assetUrl?: string | null; error?: string; prompt?: string };
+type Scene = { _id: string; kind?: string; clipId?: string; status: string; assetUrl?: string | null; error?: string; prompt?: string };
 
 export function Director() {
   const { filmId } = useParams();
@@ -34,6 +34,7 @@ export function Director() {
 
   const planAction = useAction(api.editor.planFilmForOwner);
   const scenesAction = useAction(api.scenes.generateForFilm);
+  const musicAction = useAction(api.scenes.generateMusicForFilm);
   const updatePlan = useMutation(api.films.updatePlan);
   const renderAction = useAction(api.renders.startRender);
 
@@ -46,6 +47,8 @@ export function Director() {
   useEffect(() => {
     if (film?.plan && !draft) setDraft(film.plan);
   }, [film, draft]);
+
+  const musicScene = scenes.find((scene) => scene.kind === 'music');
 
   const sceneByClip = useMemo(() => {
     const map = new Map<string, Scene>();
@@ -127,6 +130,22 @@ export function Director() {
     }
   }
 
+  async function onGenerateMusic() {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await musicAction({ filmId: filmId as never });
+      show(res.ok ? 'Score ready.' : res.error ?? 'Could not generate music', res.ok ? 'info' : 'error');
+      if (!res.ok) setError(res.error ?? 'Could not generate music');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not generate music';
+      setError(message);
+      show(message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function savePlan(next: Plan) {
     setDraft(next);
     try {
@@ -194,14 +213,24 @@ export function Director() {
                   {busy ? 'Working…' : plan ? 'Re-plan the film' : 'Plan the film'}
                 </button>
                 {plan ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void onGenerateScenes()}
-                    className="rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press disabled:opacity-50"
-                  >
-                    Generate scenes
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onGenerateScenes()}
+                      className="rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press disabled:opacity-50"
+                    >
+                      Generate scenes
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || musicScene?.status === 'ready' || musicScene?.status === 'generating' || musicScene?.status === 'queued'}
+                      onClick={() => void onGenerateMusic()}
+                      className="rounded-sm border border-paper-line bg-paper px-4 py-2.5 text-sm font-medium text-ink hover:bg-paper-deep disabled:opacity-50"
+                    >
+                      {musicScene?.status === 'ready' ? 'Score ready' : musicScene?.status === 'generating' || musicScene?.status === 'queued' ? 'Composing…' : busy ? 'Working…' : 'Generate score'}
+                    </button>
+                  </>
                 ) : null}
                 <span className="text-sm text-muted">
                   {plan ? `Plan: ${plan.source === 'agent' ? 'Mastra editor' : 'deterministic fallback'}` : 'No plan yet'}
@@ -286,6 +315,16 @@ export function Director() {
                   <div className="mt-4 border-t border-paper-line pt-4 text-sm text-ink-soft">
                     <p><span className="font-mono text-[11px] uppercase text-muted">Intro</span><br />{plan.intro}</p>
                     <p className="mt-3"><span className="font-mono text-[11px] uppercase text-muted">Outro</span><br />{plan.outro}</p>
+                    <div className="mt-3">
+                      <span className="font-mono text-[11px] uppercase text-muted">Score</span>
+                      <div className="mt-1 flex items-center gap-2">
+                        <StatusPill status={musicScene?.status ?? 'queued'} label={musicScene ? musicScene.status : 'not generated'} />
+                        {musicScene?.error ? <span className="text-xs text-error">{musicScene.error}</span> : null}
+                      </div>
+                      {musicScene?.assetUrl ? (
+                        <audio controls src={musicScene.assetUrl} aria-label="Generated film score" className="mt-2 w-full" preload="metadata" />
+                      ) : null}
+                    </div>
                   </div>
                 ) : null}
               </div>

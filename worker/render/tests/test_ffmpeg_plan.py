@@ -5,6 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from render.ffmpeg_plan import (  # noqa: E402
     build_chapter_args,
+    build_photo_args,
     build_title_args,
     chapter_duration_sec,
     is_allowed_asset_url,
@@ -18,6 +19,7 @@ def manifest():
         'title': 'For Dad',
         'intro': '70th birthday',
         'outro': 'Made with love',
+        'photos': ['https://clean-yak-411.convex.cloud/api/storage/photo1'],
         'chapters': [
             {
                 'creditName': 'Aunt Mai',
@@ -45,6 +47,8 @@ def test_manifest_rejects_bad_urls_and_durations():
     assert any('duration out of range' in e for e in errors)
     assert validate_manifest({'chapters': []}) != []
     assert validate_manifest({'chapters': [dict(manifest()['chapters'][0], sceneUrl='https://evil.example/x.png')]}) != []
+    assert validate_manifest(dict(manifest(), photos=['https://evil.example/x.png'])) != []
+    assert validate_manifest(dict(manifest(), photos=['https://clean-yak-411.convex.cloud/x'] * 9)) != []
 
 
 def test_allowed_urls():
@@ -65,6 +69,13 @@ def test_chapter_args_and_durations():
     assert args[-1] == 'out.mp4'
     args_no_music = build_chapter_args('img.png', 'a.wav', None, 20.0, 'out.mp4', 'vf', 0)
     assert 'amix' not in args_no_music[args_no_music.index('-filter_complex') + 1]
+
+
+def test_photo_args():
+    args = build_photo_args('p.jpg', 2.2, 'out.mp4')
+    assert args[0] == 'ffmpeg'
+    assert '-filter_complex' in args
+    assert args[-1] == 'out.mp4'
 
 
 def test_title_args_and_wrap():
