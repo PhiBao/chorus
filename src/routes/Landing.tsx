@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Play } from 'lucide-react';
 import { useAuth } from '@workos-inc/authkit-react';
 import { AppShell } from '../components/AppShell';
 import { Mark } from '../components/Wordmark';
@@ -20,10 +21,17 @@ export function Landing() {
               each person, asks permission to record, and listens for one story.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                to="/demo"
+                className="inline-flex items-center gap-2 rounded-sm bg-vermilion-deep px-5 py-3 text-sm font-semibold text-paper shadow-sm ring-2 ring-vermilion/20 transition-colors hover:bg-vermilion-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion"
+              >
+                <Play size={16} fill="currentColor" aria-hidden="true" />
+                Watch the 27s demo
+              </Link>
               {user ? (
                 <Link
                   to="/studio"
-                  className="rounded-sm bg-vermilion-deep px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-press"
+                  className="rounded-sm border border-ink/30 px-5 py-3 text-sm font-medium text-ink hover:bg-paper-deep"
                 >
                   Open your studio
                 </Link>
@@ -31,17 +39,11 @@ export function Landing() {
                 <button
                   type="button"
                   onClick={() => void signIn()}
-                  className="rounded-sm bg-vermilion-deep px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-press"
+                  className="rounded-sm border border-ink/30 px-5 py-3 text-sm font-medium text-ink hover:bg-paper-deep"
                 >
                   Start a film
                 </button>
               )}
-              <Link
-                to="/demo"
-                className="rounded-sm border border-paper-line px-4 py-3 text-sm text-ink-soft hover:bg-paper-deep"
-              >
-                See the demo
-              </Link>
               <a href="#why-phone" className="px-2 py-3 text-sm text-ink-soft underline decoration-paper-line underline-offset-4 hover:text-ink">
                 Why the phone
               </a>

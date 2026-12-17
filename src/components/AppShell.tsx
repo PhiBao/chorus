@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { Play } from 'lucide-react';
 import { useAuth } from '@workos-inc/authkit-react';
 import { Wordmark } from './Wordmark';
 
@@ -15,7 +16,19 @@ export function AppShell({ children, dark = false }: { children: ReactNode; dark
         <Link to="/" className="focus-visible:outline-offset-4" aria-label="Chorus home">
           <Wordmark dark={dark} />
         </Link>
-        <nav className="flex items-center gap-4 text-sm">
+        <nav className="flex items-center gap-3 text-sm md:gap-4">
+          <Link
+            to="/demo"
+            className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium ${
+              dark
+                ? 'bg-vermilion-deep text-paper hover:bg-vermilion-press'
+                : 'bg-vermilion-deep text-paper hover:bg-vermilion-press'
+            }`}
+          >
+            <Play size={14} fill="currentColor" aria-hidden="true" />
+            <span className="hidden sm:inline">Watch demo</span>
+            <span className="sm:hidden">Demo</span>
+          </Link>
           {user ? (
             <>
               <Link
