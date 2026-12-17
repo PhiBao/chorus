@@ -77,9 +77,8 @@ export function Landing() {
                   <Waveform seed={7} />
                 </div>
                 <p className="mt-3 text-sm text-ink-soft">
-                  A real line from a real test call. Consent is asked before recording, and no clip is approved
-                  without it. The first consented contributor story is still pending — so there is no borrowed
-                  quote or stock voice here pretending to be one.
+                  A real line from a real test call. Chorus asks permission before recording, discards audio
+                  without consent, and only approved clips become chapters.
                 </p>
               </div>
               <p className="mt-4 text-xs leading-relaxed text-muted">
