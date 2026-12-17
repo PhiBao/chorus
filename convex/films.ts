@@ -108,11 +108,20 @@ export const listMine = query({
   args: {},
   handler: async (ctx) => {
     const ownerId = await requireOwnerId(ctx);
-    return await ctx.db
+    const films = await ctx.db
       .query('films')
       .withIndex('by_owner', (q) => q.eq('ownerId', ownerId))
       .order('desc')
       .collect();
+    return await Promise.all(
+      films.map(async (film) => {
+        const contributors = await ctx.db
+          .query('contributors')
+          .withIndex('by_film', (q) => q.eq('filmId', film._id))
+          .collect();
+        return { ...film, contributorCount: contributors.length };
+      }),
+    );
   },
 });
 

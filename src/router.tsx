@@ -32,7 +32,7 @@ function RouteError() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="mt-4 rounded-sm bg-vermilion px-4 py-2 text-sm text-paper hover:bg-vermilion-deep"
+          className="mt-4 rounded-sm bg-vermilion-deep px-4 py-2 text-sm text-paper hover:bg-vermilion-press"
         >
           Reload
         </button>

@@ -21,7 +21,7 @@ export function StudioHome() {
           {user ? (
             <Link
               to="/studio/new"
-              className="rounded-sm bg-vermilion px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-deep"
+              className="rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press"
             >
               New film
             </Link>
@@ -36,7 +36,7 @@ export function StudioHome() {
                 <button
                   type="button"
                   onClick={() => void signIn()}
-                  className="rounded-sm bg-vermilion px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-deep"
+                  className="rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press"
                 >
                   Sign in
                 </button>
@@ -56,7 +56,7 @@ export function StudioHome() {
               action={
                 <Link
                   to="/studio/new"
-                  className="inline-block rounded-sm bg-vermilion px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-deep"
+                  className="inline-block rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press"
                 >
                   Start your first film
                 </Link>
@@ -82,6 +82,10 @@ export function StudioHome() {
                   </h2>
                   <p className="mt-1 text-sm text-ink-soft">{film.relationship}</p>
                   <p className="mt-4 line-clamp-2 text-sm text-muted">{film.prompt}</p>
+                  <p className="mt-4 border-t border-paper-line pt-3 font-mono text-[11px] uppercase tracking-wider text-muted">
+                    {film.contributorCount} {film.contributorCount === 1 ? 'person' : 'people'} · updated{' '}
+                    {new Date(film.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  </p>
                 </Link>
               </li>
             ))}

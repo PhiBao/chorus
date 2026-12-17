@@ -24,7 +24,7 @@ export function Landing() {
               {user ? (
                 <Link
                   to="/studio"
-                  className="rounded-sm bg-vermilion px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-deep"
+                  className="rounded-sm bg-vermilion-deep px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-press"
                 >
                   Open your studio
                 </Link>
@@ -32,7 +32,7 @@ export function Landing() {
                 <button
                   type="button"
                   onClick={() => void signIn()}
-                  className="rounded-sm bg-vermilion px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-deep"
+                  className="rounded-sm bg-vermilion-deep px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-press"
                 >
                   Start a film
                 </button>
@@ -66,16 +66,20 @@ export function Landing() {
                 </div>
               </div>
               <div className="mt-5 rounded-sm border border-paper-line bg-paper p-4">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Chapter 01 · Dad</p>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Call 01 · test line</p>
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-moss">Completed</span>
+                </div>
                 <p className="mt-2 font-display text-xl leading-snug">
-                  “He once fixed my bike in the rain and pretended it was nothing.”
+                  “Hi there — this is Chorus, an AI helper calling on behalf of the organizer.”
                 </p>
                 <div className="mt-4">
                   <Waveform seed={7} />
                 </div>
                 <p className="mt-3 text-sm text-ink-soft">
-                  The first validation calls are being recorded now. This card will be replaced by a real chapter
-                  from a real contributor — no actors, no stock voices.
+                  A real line from a real test call. Consent is asked before recording, and no clip is approved
+                  without it. The first consented contributor story is still pending — so there is no borrowed
+                  quote or stock voice here pretending to be one.
                 </p>
               </div>
               <p className="mt-4 text-xs leading-relaxed text-muted">
@@ -123,14 +127,14 @@ export function Landing() {
               </p>
             </div>
             {user ? (
-              <Link to="/studio/new" className="rounded-sm bg-vermilion px-5 py-3 text-center text-sm font-medium text-paper hover:bg-vermilion-deep">
+              <Link to="/studio/new" className="rounded-sm bg-vermilion-deep px-5 py-3 text-center text-sm font-medium text-paper hover:bg-vermilion-press">
                 Start a film
               </Link>
             ) : (
               <button
                 type="button"
                 onClick={() => void signIn()}
-                className="rounded-sm bg-vermilion px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-deep"
+                className="rounded-sm bg-vermilion-deep px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-press"
               >
                 Start a film
               </button>
@@ -138,9 +142,13 @@ export function Landing() {
           </div>
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-4 text-xs text-muted">
             <span>Chorus · Many voices. One film.</span>
-            <span className="flex gap-4">
+            <span className="flex flex-wrap items-center gap-4">
+              <span>No analytics. Recordings stay in your studio.</span>
               <a className="underline decoration-paper-line underline-offset-4" href="https://github.com/PhiBao/buildbreak" target="_blank" rel="noreferrer">
                 GitHub
+              </a>
+              <a className="underline decoration-paper-line underline-offset-4" href="https://github.com/PhiBao/buildbreak/blob/main/docs/proof/README.md" target="_blank" rel="noreferrer">
+                Proof
               </a>
               <Link className="underline decoration-paper-line underline-offset-4" to="/studio">
                 Studio

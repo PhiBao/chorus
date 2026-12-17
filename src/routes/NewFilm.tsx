@@ -41,7 +41,7 @@ export function NewFilm() {
   const [timezone, setTimezone] = useState('America/Los_Angeles');
   const [callWindow, setCallWindow] = useState('afternoon');
   const [photos, setPhotos] = useState<File[]>([]);
-  const [contributors, setContributors] = useState<ContributorRow[]>([EMPTY_ROW_SAFE()]);
+  const [contributors, setContributors] = useState<ContributorRow[]>([EMPTY_ROW('America/Los_Angeles')]);
   const [attest, setAttest] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +56,7 @@ export function NewFilm() {
               <button
                 type="button"
                 onClick={() => void signIn()}
-                className="rounded-sm bg-vermilion px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-deep"
+                className="rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press"
               >
                 Sign in
               </button>
@@ -103,10 +103,13 @@ export function NewFilm() {
       const rows = contributors.filter((r) => r.name.trim() || r.phone.trim());
       if (rows.length === 0) throw new Error('Add at least one person to call');
       if (!attest) throw new Error('Confirm the consent attestation before adding people');
+      const seenPhones = new Set<string>();
       for (const row of rows) {
         if (!row.name.trim()) throw new Error('Each contributor needs a name');
         if (!row.relationship.trim()) throw new Error(`Add a relationship for ${row.name}`);
-        normalizePhoneInput(row.phone);
+        const phone = normalizePhoneInput(row.phone);
+        if (seenPhones.has(phone)) throw new Error('Each person needs a different phone number');
+        seenPhones.add(phone);
       }
       setSaving(true);
       const { filmId } = await createFilm({
@@ -156,7 +159,7 @@ export function NewFilm() {
           </Link>
           <h1 className="mt-4 font-display text-4xl tracking-tight md:text-5xl">Start a film</h1>
           <p className="mt-2 max-w-xl text-[15px] text-ink-soft">
-            Four short steps. Nothing is called until you open the film and press start.
+            Three short sections. Nothing is called until you open the film and press start.
           </p>
 
           <section className="mt-10 space-y-5 border-t border-paper-line pt-8">
@@ -167,7 +170,7 @@ export function NewFilm() {
                 <input
                   value={recipientName}
                   onChange={(e) => setRecipientName(e.target.value)}
-                  className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] outline-none focus:border-vermilion"
+                  className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] focus:border-vermilion"
                   placeholder="Dad"
                 />
               </label>
@@ -176,7 +179,7 @@ export function NewFilm() {
                 <input
                   value={relationship}
                   onChange={(e) => setRelationship(e.target.value)}
-                  className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] outline-none focus:border-vermilion"
+                  className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] focus:border-vermilion"
                   placeholder="daughter"
                 />
               </label>
@@ -185,7 +188,7 @@ export function NewFilm() {
                 <select
                   value={occasion}
                   onChange={(e) => setOccasion(e.target.value)}
-                  className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] outline-none focus:border-vermilion"
+                  className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] focus:border-vermilion"
                 >
                   {OCCASIONS.map((o) => (
                     <option key={o} value={o}>
@@ -199,7 +202,7 @@ export function NewFilm() {
                 <select
                   value={tone}
                   onChange={(e) => setTone(e.target.value)}
-                  className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] outline-none focus:border-vermilion"
+                  className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] focus:border-vermilion"
                 >
                   <option value="warm">Warm</option>
                   <option value="funny">Funny</option>
@@ -214,7 +217,7 @@ export function NewFilm() {
                 onChange={(e) => setPrompt(e.target.value)}
                 rows={2}
                 maxLength={300}
-                className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] outline-none focus:border-vermilion"
+                className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px] focus:border-vermilion"
               />
               <span className="mt-1 block text-xs text-muted">One specific memory works best.</span>
             </label>
@@ -223,7 +226,7 @@ export function NewFilm() {
           <section className="mt-10 space-y-4 border-t border-paper-line pt-8">
             <h2 className="font-mono text-xs uppercase tracking-[0.16em] text-muted">02 · Photos (optional)</h2>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="cursor-pointer rounded-sm border border-paper-line px-4 py-2.5 text-sm hover:bg-paper-deep">
+              <label className="cursor-pointer rounded-sm border border-paper-line px-4 py-2.5 text-sm hover:bg-paper-deep focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-vermilion">
                 Choose photos
                 <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => onPhotos(e.target.files)} />
               </label>
@@ -234,7 +237,12 @@ export function NewFilm() {
                 {photos.map((file, i) => (
                   <li key={i} className="flex items-center gap-2 rounded-sm border border-paper-line bg-paper-deep/60 px-2 py-1 text-xs">
                     <span className="max-w-[140px] truncate">{file.name}</span>
-                    <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setPhotos((p) => p.filter((_, idx) => idx !== i))}>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${file.name}`}
+                      onClick={() => setPhotos((p) => p.filter((_, idx) => idx !== i))}
+                      className="rounded-xs px-1.5 py-0.5 hover:bg-paper-line"
+                    >
                       ×
                     </button>
                   </li>
@@ -250,7 +258,11 @@ export function NewFilm() {
                 <span className="text-sm font-medium">Default timezone</span>
                 <select
                   value={timezone}
-                  onChange={(e) => setTimezone(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setTimezone(next);
+                    setContributors((rows) => rows.map((row) => ({ ...row, timezone: next })));
+                  }}
                   className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px]"
                 >
                   {TIMEZONES.map((tz) => (
@@ -264,7 +276,11 @@ export function NewFilm() {
                 <span className="text-sm font-medium">Preferred call window</span>
                 <select
                   value={callWindow}
-                  onChange={(e) => setCallWindow(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setCallWindow(next);
+                    setContributors((rows) => rows.map((row) => ({ ...row, window: next })));
+                  }}
                   className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2.5 text-[15px]"
                 >
                   {WINDOWS.map((w) => (
@@ -358,7 +374,7 @@ export function NewFilm() {
               type="button"
               disabled={saving}
               onClick={() => void submit()}
-              className="rounded-sm bg-vermilion px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-deep disabled:opacity-50"
+              className="rounded-sm bg-vermilion-deep px-5 py-3 text-sm font-medium text-paper hover:bg-vermilion-press disabled:opacity-50"
             >
               {saving ? 'Creating film…' : 'Create film'}
             </button>
@@ -400,9 +416,5 @@ export function NewFilm() {
       </main>
     </AppShell>
   );
-}
-
-function EMPTY_ROW_SAFE(): ContributorRow {
-  return { name: '', phone: '', relationship: '', timezone: 'America/Los_Angeles', window: 'afternoon' };
 }
 

@@ -60,7 +60,7 @@ export function Director() {
           <EmptyState
             title="Sign in to direct this film"
             action={
-              <button type="button" onClick={() => void signIn()} className="rounded-sm bg-vermilion px-4 py-2.5 text-sm text-paper">
+              <button type="button" onClick={() => void signIn()} className="rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm text-paper">
                 Sign in
               </button>
             }
@@ -198,7 +198,7 @@ export function Director() {
                     type="button"
                     disabled={busy}
                     onClick={() => void onGenerateScenes()}
-                    className="rounded-sm bg-vermilion px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-deep disabled:opacity-50"
+                    className="rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press disabled:opacity-50"
                   >
                     Generate scenes
                   </button>
@@ -233,7 +233,7 @@ export function Director() {
                                 setDraft(next);
                               }}
                               onBlur={() => draft && void savePlan(draft)}
-                              className="mt-2 w-full border-b-0 bg-transparent font-display text-2xl tracking-tight outline-none focus:bg-paper-deep/50"
+                              className="mt-2 w-full border-b-0 bg-transparent font-display text-2xl tracking-tight focus:bg-paper-deep/50"
                             />
                           </div>
                           {scene ? <StatusPill status={scene.status} label={scene.status} /> : <StatusPill status="queued" label="no scene yet" />}
@@ -245,6 +245,7 @@ export function Director() {
                           <div className="md:col-span-3">
                             <label className="text-xs font-medium uppercase tracking-wider text-muted">Scene prompt</label>
                             <textarea
+                              aria-label={`Chapter ${index + 1} scene prompt`}
                               value={chapter.scenePrompt}
                               rows={4}
                               onChange={(e) => {
@@ -252,7 +253,7 @@ export function Director() {
                                 setDraft(next);
                               }}
                               onBlur={() => draft && void savePlan(draft)}
-                              className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2 text-sm outline-none focus:border-vermilion"
+                              className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2 text-sm focus:border-vermilion"
                             />
                             {scene?.error ? <p className="mt-1 text-xs text-error">{scene.error}</p> : null}
                           </div>
@@ -291,14 +292,20 @@ export function Director() {
               <div className="rounded-md border border-paper-line bg-paper p-5">
                 <p className="font-mono text-xs uppercase tracking-wider text-muted">Make the film</p>
                 {render ? (
-                  <div className="mt-2 flex items-center gap-2">
+                  <div className="mt-2 flex items-center gap-2" aria-live="polite">
                     <StatusPill status={render.status === 'ready' ? 'ready' : render.status === 'failed' ? 'failed' : 'rendering'} label={render.status} />
                     {render.error ? <span className="text-xs text-error">{render.error}</span> : null}
                   </div>
                 ) : null}
                 {render?.assetUrl ? (
                   <div className="mt-4 space-y-3">
-                    <video controls src={render.assetUrl} className="w-full rounded-sm bg-theater" preload="metadata" />
+                    <video
+                      controls
+                      src={render.assetUrl}
+                      aria-label={`Rendered film preview for ${film.recipientName}`}
+                      className="w-full rounded-sm bg-theater"
+                      preload="metadata"
+                    />
                     <div className="flex flex-wrap gap-2">
                       <a href={render.assetUrl} download className="rounded-sm border border-paper-line px-3 py-2 text-sm hover:bg-paper-deep">
                         Download MP4
@@ -319,7 +326,7 @@ export function Director() {
                       type="button"
                       disabled={busy || !plan}
                       onClick={() => void onRender()}
-                      className="mt-4 w-full rounded-sm bg-vermilion px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-deep disabled:opacity-50"
+                      className="mt-4 w-full rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press disabled:opacity-50"
                     >
                       {busy ? 'Rendering…' : render?.status === 'failed' ? 'Retry render' : 'Make the film'}
                     </button>

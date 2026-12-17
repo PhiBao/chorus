@@ -4,7 +4,7 @@ export function Toast({ message, tone = 'info' }: { message: string; tone?: 'inf
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-sm border px-4 py-2 text-sm shadow-sm ${
+      className={`fixed bottom-5 left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-sm border px-4 py-2 text-center text-sm shadow-sm ${
         tone === 'error' ? 'border-error/40 bg-paper text-error' : 'border-paper-line bg-ink text-paper'
       }`}
     >
@@ -38,7 +38,7 @@ export function ConfirmDialog({
           <button type="button" onClick={onCancel} className="rounded-sm border border-paper-line px-3 py-1.5 text-sm hover:bg-paper-deep">
             Cancel
           </button>
-          <button type="button" onClick={onConfirm} className="rounded-sm bg-vermilion px-3 py-1.5 text-sm text-paper hover:bg-vermilion-deep">
+          <button type="button" onClick={onConfirm} className="rounded-sm bg-vermilion-deep px-3 py-1.5 text-sm text-paper hover:bg-vermilion-press">
             {confirmLabel}
           </button>
         </div>

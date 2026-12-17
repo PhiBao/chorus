@@ -40,7 +40,7 @@ export function AppShell({ children, dark = false }: { children: ReactNode; dark
             <button
               type="button"
               onClick={() => void signIn()}
-              className="rounded-sm bg-vermilion px-4 py-2 text-sm text-paper hover:bg-vermilion-deep"
+              className="rounded-sm bg-vermilion-deep px-4 py-2 text-sm text-paper hover:bg-vermilion-press"
             >
               Sign in
             </button>

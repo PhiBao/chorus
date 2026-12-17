@@ -115,6 +115,7 @@ export function Premiere() {
                   key={index}
                   type="button"
                   onClick={() => setActive(index)}
+                  aria-pressed={index === active}
                   className={`rounded-md border p-3 text-left transition-colors ${
                     index === active ? 'border-vermilion bg-theater-panel' : 'border-theater-panel hover:border-theater-muted/40'
                   }`}
@@ -138,7 +139,7 @@ export function Premiere() {
               ))}
             </div>
             {activeChapter ? (
-              <p className="mt-4 text-sm text-theater-muted">
+              <p className="mt-4 text-sm text-theater-muted" aria-live="polite">
                 Selected chapter: <span className="text-theater-ink">{activeChapter.title}</span> — {activeChapter.creditName}
                 {activeChapter.creditRelationship ? `, ${activeChapter.creditRelationship}` : ''}.
               </p>
@@ -167,7 +168,7 @@ export function Premiere() {
                 Download the film
               </a>
             ) : null}
-            <Link to="/" className="rounded-sm bg-vermilion px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-deep">
+            <Link to="/" className="rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press">
               Make one for someone
             </Link>
           </div>

@@ -44,7 +44,10 @@ export function CallCard({
   const [expanded, setExpanded] = useState(call.status === 'completed');
   const live = call.status === 'calling' || call.status === 'connected';
   const lastLines = (call.transcript ?? []).slice(-2);
-  const canApprove = call.status === 'completed' && call.consentRecording !== false;
+  const durationSec = call.durationSec ?? call.recordingSeconds ?? 0;
+  const consentGiven = call.consentRecording === true;
+  const tooShort = consentGiven && durationSec > 0 && durationSec < 15;
+  const canApprove = call.status === 'completed' && consentGiven && durationSec >= 15;
 
   return (
     <article className="rounded-md border border-paper-line bg-paper p-4 md:p-5">
@@ -85,10 +88,23 @@ export function CallCard({
       {call.status === 'completed' ? (
         <div className="mt-3 space-y-3">
           {call.recordingUrl ? (
-            <audio controls src={call.recordingUrl} className="w-full" preload="none" />
+            <audio
+              controls
+              src={call.recordingUrl}
+              aria-label={`Recording for ${contributor?.name ?? 'contributor'}`}
+              className="w-full"
+              preload="metadata"
+            />
           ) : (
             <p className="text-sm text-muted">Recording is not available yet.</p>
           )}
+          {!consentGiven ? (
+            <p className="text-sm text-muted">
+              Recording consent was not given on this call, so it can&apos;t become a clip.
+            </p>
+          ) : tooShort ? (
+            <p className="text-sm text-muted">This call is shorter than 15 seconds, too short to become a clip.</p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -104,10 +120,10 @@ export function CallCard({
                 onClick={() => {
                   const text = call.transcriptText ?? (call.transcript ?? []).map((t) => t.text).join(' ');
                   const startMs = 0;
-                  const endMs = Math.min(45_000, Math.max(15_000, (call.recordingSeconds ?? 30) * 1000));
+                  const endMs = Math.min(45_000, Math.round(durationSec * 1000));
                   onApprove(startMs, endMs, text.slice(0, 400));
                 }}
-                className="rounded-sm bg-vermilion px-3 py-1.5 text-sm text-paper hover:bg-vermilion-deep disabled:opacity-50"
+                className="rounded-sm bg-vermilion-deep px-3 py-1.5 text-sm text-paper hover:bg-vermilion-press disabled:opacity-50"
               >
                 Use this clip
               </button>

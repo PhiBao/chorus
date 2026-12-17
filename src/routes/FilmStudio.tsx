@@ -58,7 +58,7 @@ export function FilmStudio() {
               <button
                 type="button"
                 onClick={() => void signIn()}
-                className="rounded-sm bg-vermilion px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-deep"
+                className="rounded-sm bg-vermilion-deep px-4 py-2.5 text-sm font-medium text-paper hover:bg-vermilion-press"
               >
                 Sign in
               </button>
@@ -176,7 +176,7 @@ export function FilmStudio() {
 
         {error ? (
           <div className="mt-6">
-            <ErrorState message={error} retry={() => setError(null)} />
+            <ErrorState message={error} />
           </div>
         ) : null}
 
@@ -194,7 +194,8 @@ export function FilmStudio() {
                 type="button"
                 disabled={busy || !canStart || eligible.length === 0}
                 onClick={() => void onStartCalls()}
-                className="mt-4 w-full rounded-sm bg-vermilion px-4 py-3 text-sm font-medium text-paper hover:bg-vermilion-deep disabled:opacity-50"
+                aria-label={eligible.length > 0 ? `Start calls for ${eligible.length} ${eligible.length === 1 ? 'person' : 'people'}` : 'No calls to start'}
+                className="mt-4 w-full rounded-sm bg-vermilion-deep px-4 py-3 text-sm font-medium text-paper hover:bg-vermilion-press disabled:opacity-50"
               >
                 {busy ? 'Working…' : eligible.length > 0 ? `Start calls (${eligible.length})` : 'No calls to start'}
               </button>
