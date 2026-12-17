@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** Fireworks `auto` router (OpenAI-compatible) for the call agent and Mastra editor; Treg `replicate.image-gen.flux-schnell` for scene images
 - **Started:** 2026-12-17T20:22:05Z
-- **Last updated:** 2026-12-17T22:42:00Z
+- **Last updated:** 2026-12-17T23:38:22Z
 
 ## Partner evidence
 
@@ -66,3 +66,6 @@ Wired the remaining media pipeline: uploaded photos become a rendered photo mont
 
 ### 2026-12-17 - 9a1c7bc
 Added an editorial `reason` to each Mastra/fallback chapter plan and surfaced it in the Director (`convex/lib/filmPlan.ts`, `src/routes/Director.tsx`). Real verification after deploy: Treg Lyria score stored on prod (scene `k97c0d8783tegrzj5b6s8k1xcs8m8s3j`, 4¢) and a 26.7s 1080p MP4 with photo montage + score rendered by the Fly worker (1.75 MB).
+
+### 2026-12-17 - 8d199a4
+Reframed README verification around technical proof, embedded diagram-design architecture and call-to-film diagrams (HTML source + exported SVG/PNG), and updated repo links after renaming the public repo to `PhiBao/chorus`.
