@@ -198,6 +198,9 @@ export const addPhoto = mutation({
     await requireOwnedFilm(ctx, args.filmId);
     const url = await ctx.storage.getUrl(args.storageId);
     assert(url, 'Uploaded photo was not found');
+    const meta = await ctx.db.system.get(args.storageId);
+    assert(meta && meta.contentType?.startsWith('image/'), 'Only image uploads are allowed');
+    assert(meta.size <= LIMITS.MAX_PHOTO_BYTES, 'Each photo must be under 5 MB');
     const existing = await ctx.db.query('filmPhotos').withIndex('by_film', (q) => q.eq('filmId', args.filmId)).collect();
     assert(existing.length < LIMITS.MAX_PHOTOS, `A film can have at most ${LIMITS.MAX_PHOTOS} photos`);
     const order = existing.reduce((max, p) => Math.max(max, p.order), -1) + 1;
