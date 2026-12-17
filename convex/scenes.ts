@@ -1,0 +1,190 @@
+import { action, internalAction, internalMutation, internalQuery, query } from './_generated/server';
+import { v } from 'convex/values';
+import { internal } from './_generated/api';
+import { Doc, Id } from './_generated/dataModel';
+import { requireOwnedFilm } from './lib/authz';
+import { LIMITS, assert } from './lib/validation';
+import { HEDRA_API_BASE, buildHedraJob, hedraAuthHeader, type HedraKind } from './lib/hedra';
+
+const sceneKind = v.union(v.literal('image'), v.literal('video'), v.literal('music'));
+
+export const reserve = internalMutation({
+  args: {
+    filmId: v.id('films'),
+    clipId: v.optional(v.id('clips')),
+    kind: sceneKind,
+    prompt: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const film = await ctx.db.get(args.filmId);
+    assert(film, 'Film not found');
+    const job = buildHedraJob(args.kind as HedraKind, args.prompt);
+    assert(
+      film.costHedraCents + job.estimatedCents <= LIMITS.HEDRA_COST_CAP_CENTS,
+      'Hedra cost cap reached for this film',
+    );
+    const now = Date.now();
+    const sceneId = await ctx.db.insert('scenes', {
+      filmId: args.filmId,
+      clipId: args.clipId,
+      kind: args.kind,
+      status: 'queued',
+      model: job.model,
+      prompt: args.prompt,
+      costCents: job.estimatedCents,
+      attempt: 1,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await ctx.db.patch(args.filmId, {
+      costHedraCents: film.costHedraCents + job.estimatedCents,
+      updatedAt: now,
+    });
+    return { sceneId, model: job.model, input: job.input, estimatedCents: job.estimatedCents };
+  },
+});
+
+export const attachJob = internalMutation({
+  args: { sceneId: v.id('scenes'), providerJobId: v.string() },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.sceneId, {
+      providerJobId: args.providerJobId,
+      status: 'generating',
+      updatedAt: Date.now(),
+    });
+    return { ok: true };
+  },
+});
+
+export const markReady = internalMutation({
+  args: {
+    sceneId: v.id('scenes'),
+    assetStorageId: v.id('_storage'),
+    providerJobId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const scene = await ctx.db.get(args.sceneId);
+    assert(scene, 'Scene not found');
+    await ctx.db.patch(args.sceneId, {
+      status: 'ready',
+      assetStorageId: args.assetStorageId,
+      ...(args.providerJobId ? { providerJobId: args.providerJobId } : {}),
+      updatedAt: Date.now(),
+    });
+    return { ok: true };
+  },
+});
+
+export const markFailed = internalMutation({
+  args: { sceneId: v.id('scenes'), error: v.string() },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.sceneId, {
+      status: 'failed',
+      error: args.error.slice(0, 500),
+      updatedAt: Date.now(),
+    });
+    return { ok: true };
+  },
+});
+
+export const getByJobId = internalQuery({
+  args: { providerJobId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query('scenes')
+      .withIndex('by_job', (q) => q.eq('providerJobId', args.providerJobId))
+      .unique();
+  },
+});
+
+export const submitScene = internalAction({
+  args: {
+    filmId: v.id('films'),
+    clipId: v.optional(v.id('clips')),
+    kind: sceneKind,
+    prompt: v.string(),
+    webhookUrl: v.optional(v.string()),
+  },
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ ok: boolean; sceneId: Id<'scenes'>; providerJobId?: string; model?: string; error?: string }> => {
+    const reserved: { sceneId: Id<'scenes'>; model: string; input: Record<string, unknown>; estimatedCents: number } =
+      await ctx.runMutation(internal.scenes.reserve, {
+      filmId: args.filmId,
+      clipId: args.clipId,
+      kind: args.kind,
+      prompt: args.prompt,
+    });
+    const apiKey = process.env.HEDRA_API_KEY;
+    if (!apiKey) {
+      await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: 'HEDRA_API_KEY not set' });
+      return { ok: false, sceneId: reserved.sceneId, error: 'HEDRA_API_KEY not set' };
+    }
+    const webhookUrl =
+      args.webhookUrl ?? process.env.HEDRA_WEBHOOK_URL ?? 'https://clean-yak-411.convex.site/hedra/webhook';
+    try {
+      const res = await fetch(`${HEDRA_API_BASE}/models/${reserved.model}`, {
+        method: 'POST',
+        headers: {
+          Authorization: hedraAuthHeader(apiKey),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ input: reserved.input, webhook: webhookUrl }),
+      });
+      const body = (await res.json()) as { job_id?: string; error?: { message?: string } };
+      if (!res.ok || !body.job_id) {
+        const message = body.error?.message ?? `Hedra submit failed (${res.status})`;
+        await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: message });
+        return { ok: false, sceneId: reserved.sceneId, error: message };
+      }
+      await ctx.runMutation(internal.scenes.attachJob, {
+        sceneId: reserved.sceneId,
+        providerJobId: body.job_id,
+      });
+      return { ok: true, sceneId: reserved.sceneId, providerJobId: body.job_id, model: reserved.model };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Hedra request failed';
+      await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: message });
+      return { ok: false, sceneId: reserved.sceneId, error: message };
+    }
+  },
+});
+
+/** Spike entry point for T03: run via `npx convex run scenes:spikeGenerate '{"kind":"image","prompt":"..."}'`. */
+export const spikeGenerate = internalAction({
+  args: {
+    kind: sceneKind,
+    prompt: v.string(),
+    filmId: v.optional(v.id('films')),
+  },
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ ok: boolean; sceneId: Id<'scenes'>; providerJobId?: string; model?: string; error?: string }> => {
+    if (!args.filmId) {
+      throw new Error('Pass an existing filmId to run the spike against the cost-cap ledger');
+    }
+    return await ctx.runAction(internal.scenes.submitScene, {
+      filmId: args.filmId,
+      kind: args.kind,
+      prompt: args.prompt,
+    });
+  },
+});
+
+export const listByFilm = query({
+  args: { filmId: v.id('films') },
+  handler: async (ctx, args) => {
+    await requireOwnedFilm(ctx, args.filmId);
+    const scenes = await ctx.db.query('scenes').withIndex('by_film', (q) => q.eq('filmId', args.filmId)).collect();
+    return await Promise.all(
+      scenes.map(async (scene) => ({
+        ...scene,
+        assetUrl: scene.assetStorageId ? await ctx.storage.getUrl(scene.assetStorageId) : null,
+      })),
+    );
+  },
+});
+
+export type { Id };

@@ -43,7 +43,7 @@ function quietTimezone(): string {
   return tz;
 }
 
-async function setup(t: ReturnType<typeof convexTest>, tz = allowedTimezone(), phone = '+17815550101') {
+async function setup(t: ReturnType<typeof newTest>, tz = allowedTimezone(), phone = '+17815550101') {
   const a = t.withIdentity(alice);
   const { filmId } = await a.mutation(api.films.create, {
     recipientName: 'Dad',

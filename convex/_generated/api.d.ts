@@ -8,7 +8,18 @@
  * @module
  */
 
+import type * as calls from "../calls.js";
+import type * as contributors from "../contributors.js";
+import type * as films from "../films.js";
+import type * as hedraNode from "../hedraNode.js";
 import type * as http from "../http.js";
+import type * as lib_authz from "../lib/authz.js";
+import type * as lib_hedra from "../lib/hedra.js";
+import type * as lib_optOut from "../lib/optOut.js";
+import type * as lib_phone from "../lib/phone.js";
+import type * as lib_quietHours from "../lib/quietHours.js";
+import type * as lib_validation from "../lib/validation.js";
+import type * as scenes from "../scenes.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +28,18 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  calls: typeof calls;
+  contributors: typeof contributors;
+  films: typeof films;
+  hedraNode: typeof hedraNode;
   http: typeof http;
+  "lib/authz": typeof lib_authz;
+  "lib/hedra": typeof lib_hedra;
+  "lib/optOut": typeof lib_optOut;
+  "lib/phone": typeof lib_phone;
+  "lib/quietHours": typeof lib_quietHours;
+  "lib/validation": typeof lib_validation;
+  scenes: typeof scenes;
 }>;
 
 /**
@@ -46,4 +68,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};
