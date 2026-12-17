@@ -1,4 +1,4 @@
-import { mutation, query } from './_generated/server';
+import { internalQuery, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireOwnedFilm } from './lib/authz';
 import { isValidTimezone } from './lib/quietHours';
@@ -127,5 +127,13 @@ export const listByFilm = query({
       .withIndex('by_film', (q) => q.eq('filmId', args.filmId))
       .order('asc')
       .collect();
+  },
+});
+
+
+export const getInternal = internalQuery({
+  args: { contributorId: v.id('contributors') },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.contributorId);
   },
 });

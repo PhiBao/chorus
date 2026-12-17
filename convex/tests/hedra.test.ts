@@ -122,7 +122,7 @@ describe('scene state and cost cap', () => {
       kind: 'image',
       prompt: 'a warm kitchen scene',
     });
-    expect(reserved.model).toBe('flux2-klein-9b');
+    expect(reserved.model).toBe('replicate.image-gen.flux-schnell');
     await t.mutation(internal.scenes.attachJob, { sceneId: reserved.sceneId, providerJobId: 'job_abc' });
     const byJob = await t.query(internal.scenes.getByJobId, { providerJobId: 'job_abc' });
     expect(byJob?.status).toBe('generating');

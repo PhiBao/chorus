@@ -5,6 +5,7 @@ import { Doc, Id } from './_generated/dataModel';
 import { requireOwnedFilm } from './lib/authz';
 import { LIMITS, assert } from './lib/validation';
 import { HEDRA_API_BASE, buildHedraJob, hedraAuthHeader, type HedraKind } from './lib/hedra';
+import { TREG_API_BASE, TREG_COSTS_CENTS, TREG_MODELS, buildTregImageBody, parseReplicatePrediction, tregAuthHeaders } from './lib/treg';
 
 const sceneKind = v.union(v.literal('image'), v.literal('video'), v.literal('music'));
 
@@ -18,10 +19,13 @@ export const reserve = internalMutation({
   handler: async (ctx, args) => {
     const film = await ctx.db.get(args.filmId);
     assert(film, 'Film not found');
-    const job = buildHedraJob(args.kind as HedraKind, args.prompt);
+    const useTreg = args.kind === 'image';
+    const job = useTreg ? null : buildHedraJob(args.kind as HedraKind, args.prompt);
+    const estimatedCents = useTreg ? TREG_COSTS_CENTS.image : job!.estimatedCents;
+    const model = useTreg ? TREG_MODELS.image : job!.model;
     assert(
-      film.costHedraCents + job.estimatedCents <= LIMITS.HEDRA_COST_CAP_CENTS,
-      'Hedra cost cap reached for this film',
+      film.costHedraCents + estimatedCents <= LIMITS.HEDRA_COST_CAP_CENTS,
+      'Media cost cap reached for this film',
     );
     const now = Date.now();
     const sceneId = await ctx.db.insert('scenes', {
@@ -29,18 +33,18 @@ export const reserve = internalMutation({
       clipId: args.clipId,
       kind: args.kind,
       status: 'queued',
-      model: job.model,
+      model,
       prompt: args.prompt,
-      costCents: job.estimatedCents,
+      costCents: estimatedCents,
       attempt: 1,
       createdAt: now,
       updatedAt: now,
     });
     await ctx.db.patch(args.filmId, {
-      costHedraCents: film.costHedraCents + job.estimatedCents,
+      costHedraCents: film.costHedraCents + estimatedCents,
       updatedAt: now,
     });
-    return { sceneId, model: job.model, input: job.input, estimatedCents: job.estimatedCents };
+    return { sceneId, model, input: job ? job.input : buildTregImageBody(args.prompt), estimatedCents };
   },
 });
 
@@ -111,11 +115,46 @@ export const submitScene = internalAction({
   ): Promise<{ ok: boolean; sceneId: Id<'scenes'>; providerJobId?: string; model?: string; error?: string }> => {
     const reserved: { sceneId: Id<'scenes'>; model: string; input: Record<string, unknown>; estimatedCents: number } =
       await ctx.runMutation(internal.scenes.reserve, {
-      filmId: args.filmId,
-      clipId: args.clipId,
-      kind: args.kind,
-      prompt: args.prompt,
-    });
+        filmId: args.filmId,
+        clipId: args.clipId,
+        kind: args.kind,
+        prompt: args.prompt,
+      });
+    if (args.kind === 'image') {
+      const apiKey = process.env.TREG_API_KEY;
+      if (!apiKey) {
+        await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: 'TREG_API_KEY not set' });
+        return { ok: false, sceneId: reserved.sceneId, error: 'TREG_API_KEY not set' };
+      }
+      try {
+        const res = await fetch(`${TREG_API_BASE}/call/${TREG_MODELS.image}`, {
+          method: 'POST',
+          headers: tregAuthHeaders(apiKey),
+          body: JSON.stringify(buildTregImageBody(args.prompt)),
+        });
+        const body = await res.json();
+        const prediction = parseReplicatePrediction(body?.result ?? body);
+        if (!res.ok || !prediction.id) {
+          const message = `Treg image submit failed (${res.status})`;
+          await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: message });
+          return { ok: false, sceneId: reserved.sceneId, error: message };
+        }
+        await ctx.runMutation(internal.scenes.attachJob, {
+          sceneId: reserved.sceneId,
+          providerJobId: prediction.id,
+        });
+        await ctx.scheduler.runAfter(2500, internal.scenes.pollTregScene, {
+          sceneId: reserved.sceneId,
+          predictionId: prediction.id,
+          attempts: 0,
+        });
+        return { ok: true, sceneId: reserved.sceneId, providerJobId: prediction.id, model: reserved.model };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Treg request failed';
+        await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: message });
+        return { ok: false, sceneId: reserved.sceneId, error: message };
+      }
+    }
     const apiKey = process.env.HEDRA_API_KEY;
     if (!apiKey) {
       await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: 'HEDRA_API_KEY not set' });
@@ -147,6 +186,57 @@ export const submitScene = internalAction({
       const message = err instanceof Error ? err.message : 'Hedra request failed';
       await ctx.runMutation(internal.scenes.markFailed, { sceneId: reserved.sceneId, error: message });
       return { ok: false, sceneId: reserved.sceneId, error: message };
+    }
+  },
+});
+
+export const pollTregScene = internalAction({
+  args: { sceneId: v.id('scenes'), predictionId: v.string(), attempts: v.number() },
+  handler: async (ctx, args): Promise<{ ok: boolean; status: string }> => {
+    const apiKey = process.env.TREG_API_KEY;
+    if (!apiKey) {
+      await ctx.runMutation(internal.scenes.markFailed, { sceneId: args.sceneId, error: 'TREG_API_KEY not set' });
+      return { ok: false, status: 'failed' };
+    }
+    try {
+      const res = await fetch(`${TREG_API_BASE}/call/${TREG_MODELS.imagePredictionsPath}/${args.predictionId}`, {
+        headers: tregAuthHeaders(apiKey),
+      });
+      const body = await res.json();
+      const prediction = parseReplicatePrediction(body?.result ?? body);
+      if (prediction.status === 'succeeded' && prediction.outputUrls.length > 0) {
+        const imgRes = await fetch(prediction.outputUrls[0], { signal: AbortSignal.timeout(60_000) });
+        if (!imgRes.ok) throw new Error(`Image download failed (${imgRes.status})`);
+        const blob = await imgRes.blob();
+        const storageId = await ctx.storage.store(blob);
+        await ctx.runMutation(internal.scenes.markReady, {
+          sceneId: args.sceneId,
+          assetStorageId: storageId,
+          providerJobId: args.predictionId,
+        });
+        return { ok: true, status: 'ready' };
+      }
+      if (prediction.status === 'failed' || prediction.status === 'canceled') {
+        await ctx.runMutation(internal.scenes.markFailed, {
+          sceneId: args.sceneId,
+          error: prediction.error ?? `Prediction ${prediction.status}`,
+        });
+        return { ok: false, status: 'failed' };
+      }
+      if (args.attempts >= 30) {
+        await ctx.runMutation(internal.scenes.markFailed, { sceneId: args.sceneId, error: 'Treg image timed out' });
+        return { ok: false, status: 'failed' };
+      }
+      await ctx.scheduler.runAfter(3000, internal.scenes.pollTregScene, {
+        sceneId: args.sceneId,
+        predictionId: args.predictionId,
+        attempts: args.attempts + 1,
+      });
+      return { ok: true, status: 'processing' };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Treg poll failed';
+      await ctx.runMutation(internal.scenes.markFailed, { sceneId: args.sceneId, error: message });
+      return { ok: false, status: 'failed' };
     }
   },
 });

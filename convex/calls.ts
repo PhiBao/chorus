@@ -1,7 +1,7 @@
-import { internalMutation, query } from './_generated/server';
+import { internalAction, internalMutation, internalQuery, query } from './_generated/server';
 import { v } from 'convex/values';
 import { RateLimiter, MINUTE } from '@convex-dev/rate-limiter';
-import { components } from './_generated/api';
+import { components, internal } from './_generated/api';
 import { Doc, Id } from './_generated/dataModel';
 import { requireOwnedFilm } from './lib/authz';
 import { isQuietHours } from './lib/quietHours';
@@ -305,3 +305,253 @@ export const listEvents = query({
 
 export const _internalTypes = { callStatusValidator } as const;
 export type { Id };
+
+
+export const getCallContext = internalQuery({
+  args: { filmId: v.id('films'), contributorId: v.id('contributors') },
+  handler: async (ctx, args) => {
+    const film = await ctx.db.get(args.filmId);
+    const contributor = await ctx.db.get(args.contributorId);
+    if (!film || !contributor || contributor.filmId !== args.filmId) {
+      throw new Error('Film or contributor not found');
+    }
+    const memories = await ctx.db
+      .query('memories')
+      .withIndex('by_contributor', (q) => q.eq('contributorId', args.contributorId))
+      .order('desc')
+      .take(3);
+    return {
+      phone: contributor.phone,
+      contributorName: contributor.name,
+      relationship: contributor.relationship,
+      recipientName: film.recipientName,
+      organizerName: 'the organizer',
+      occasion: film.occasion,
+      prompt: film.prompt,
+      tone: film.tone,
+      memories: memories.map((m) => m.summary),
+    };
+  },
+});
+
+/** Worker event ingestion (called from the signed HTTP endpoint). */
+export const ingestWorkerEvent = internalMutation({
+  args: {
+    callId: v.string(),
+    type: v.string(),
+    data: v.optional(v.any()),
+  },
+  handler: async (ctx, args) => {
+    const callId = ctx.db.normalizeId('calls', args.callId);
+    if (!callId) return { ok: false, error: 'unknown call' };
+    const call = await ctx.db.get(callId);
+    if (!call) return { ok: false, error: 'call not found' };
+    const now = Date.now();
+    const data = (args.data ?? {}) as Record<string, unknown>;
+    await ctx.db.insert('callEvents', {
+      callId,
+      filmId: call.filmId,
+      type: args.type,
+      data: data,
+      at: now,
+    });
+    if (args.type === 'call.dialing') {
+      if (call.status === 'queued') {
+        await applyStatus(ctx, call, 'calling', {
+          providerCallId: typeof data.roomName === 'string' ? data.roomName : undefined,
+        });
+      }
+    } else if (args.type === 'call.connected') {
+      if (call.status === 'queued') {
+        const updated = await ctx.db.get(callId);
+        if (updated) await applyStatus(ctx, updated, 'calling', {});
+        const after = await ctx.db.get(callId);
+        if (after && after.status === 'calling') {
+          await applyStatus(ctx, after, 'connected', {
+            sipParticipantId: typeof data.sipParticipantId === 'string' ? data.sipParticipantId : undefined,
+          });
+        }
+      } else if (call.status === 'calling') {
+        await applyStatus(ctx, call, 'connected', {
+          sipParticipantId: typeof data.sipParticipantId === 'string' ? data.sipParticipantId : undefined,
+        });
+      }
+    } else if (args.type === 'transcript.turn') {
+      if (typeof data.text === 'string') {
+        const existing = call.transcript ?? [];
+        await ctx.db.patch(callId, {
+          transcript: [...existing, { role: String(data.role ?? 'user'), text: data.text, at: now }],
+          updatedAt: now,
+        });
+      }
+    } else if (args.type === 'consent.recorded') {
+      await ctx.db.patch(callId, { consentRecording: true, updatedAt: now });
+    } else if (args.type === 'consent.declined') {
+      await ctx.db.patch(callId, { consentRecording: false, outcome: String(data.reason ?? 'declined'), updatedAt: now });
+    }
+    return { ok: true };
+  },
+});
+
+export const finalizeFromWorker = internalMutation({
+  args: {
+    callId: v.string(),
+    status: callStatusValidator,
+    durationSec: v.optional(v.number()),
+    recordingStorageId: v.optional(v.string()),
+    recordingSeconds: v.optional(v.number()),
+    transcript: v.optional(
+      v.array(v.object({ role: v.string(), text: v.string(), at: v.number() })),
+    ),
+    transcriptText: v.optional(v.string()),
+    consentRecording: v.optional(v.boolean()),
+    error: v.optional(v.string()),
+    outcome: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const callId = ctx.db.normalizeId('calls', args.callId);
+    if (!callId) return { ok: false, error: 'unknown call' };
+    let call = await ctx.db.get(callId);
+    if (!call) return { ok: false, error: 'call not found' };
+    if (TERMINAL.has(call.status)) return { ok: true, alreadyFinalized: true };
+    if (args.status === 'completed' && call.status !== 'connected') {
+      if (call.status === 'queued') {
+        await applyStatus(ctx, call, 'calling', {});
+        call = await ctx.db.get(callId);
+      }
+      if (call && call.status === 'calling') {
+        await applyStatus(ctx, call, 'connected', {});
+        call = await ctx.db.get(callId);
+      }
+    }
+    if (call && (call.status === 'queued' || call.status === 'calling') && args.status !== 'completed') {
+      if (call.status === 'queued') {
+        await applyStatus(ctx, call, 'calling', {});
+        call = await ctx.db.get(callId);
+      }
+    }
+    if (!call) return { ok: false, error: 'call not found' };
+    assert(TERMINAL.has(args.status), 'finalize requires a terminal status');
+    let storageId: Id<'_storage'> | undefined;
+    if (args.recordingStorageId) {
+      const candidate = args.recordingStorageId as Id<'_storage'>;
+      const url = await ctx.storage.getUrl(candidate);
+      if (!url) return { ok: false, error: 'recording not found' };
+      storageId = candidate;
+    }
+    const now = Date.now();
+    const patch = await applyStatus(ctx, call, args.status, {
+      error: args.error,
+      outcome: args.outcome,
+      endedAt: now,
+    });
+    await ctx.db.patch(callId, {
+      ...patch,
+      ...(args.durationSec !== undefined ? { durationSec: args.durationSec } : {}),
+      ...(storageId ? { recordingStorageId: storageId } : {}),
+      ...(args.recordingSeconds !== undefined ? { recordingSeconds: args.recordingSeconds } : {}),
+      ...(args.transcript !== undefined ? { transcript: args.transcript } : {}),
+      ...(args.transcriptText !== undefined ? { transcriptText: args.transcriptText } : {}),
+      ...(args.consentRecording !== undefined ? { consentRecording: args.consentRecording } : {}),
+      updatedAt: now,
+    });
+    await ctx.db.insert('callEvents', {
+      callId,
+      filmId: call.filmId,
+      type: `call.${args.status}`,
+      data: { durationSec: args.durationSec, recordingSeconds: args.recordingSeconds, error: args.error },
+      at: now,
+    });
+    return { ok: true };
+  },
+});
+
+export const assertCallForUpload = internalQuery({
+  args: { callId: v.string() },
+  handler: async (ctx, args) => {
+    const callId = ctx.db.normalizeId('calls', args.callId);
+    if (!callId) return null;
+    const call = await ctx.db.get(callId);
+    return call ? { callId: call._id, filmId: call.filmId } : null;
+  },
+});
+
+/** Runs one contributor call through the Fly worker. Called by the film workflow step. */
+export const dialContributor = internalAction({
+  args: { filmId: v.id('films'), contributorId: v.id('contributors') },
+  handler: async (
+    ctx,
+    args,
+  ): Promise<{ ok: boolean; status: string; callId?: string; error?: string; skipped?: boolean }> => {
+    const contributor = await ctx.runQuery(internal.contributors.getInternal, { contributorId: args.contributorId });
+    if (!contributor) return { ok: false, status: 'skipped', skipped: true, error: 'Contributor not found' };
+    if (contributor.status !== 'active' || contributor.attempts >= LIMITS.MAX_ATTEMPTS) {
+      return { ok: true, status: 'skipped', skipped: true };
+    }
+    let queued: { callId: Id<'calls'>; roomName: string; attempt: number };
+    try {
+      queued = await ctx.runMutation(internal.calls.createQueued, {
+        filmId: args.filmId,
+        contributorId: args.contributorId,
+      });
+    } catch (err) {
+      return { ok: false, status: 'skipped', skipped: true, error: err instanceof Error ? err.message : 'Could not queue call' };
+    }
+    const context = await ctx.runQuery(internal.calls.getCallContext, {
+      filmId: args.filmId,
+      contributorId: args.contributorId,
+    });
+    const workerUrl = process.env.WORKER_URL;
+    const workerSecret = process.env.WORKER_SHARED_SECRET;
+    const callbackUrl = process.env.CONVEX_SITE_URL ?? 'https://clean-yak-411.convex.site';
+    if (!workerUrl || !workerSecret) {
+      await ctx.runMutation(internal.calls.finalizeFromWorker, {
+        callId: queued.callId,
+        status: 'failed',
+        error: 'Worker is not configured',
+      });
+      return { ok: false, status: 'failed', callId: queued.callId, error: 'Worker is not configured' };
+    }
+    try {
+      const res = await fetch(`${workerUrl.replace(/\/$/, '')}/call`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-worker-secret': workerSecret },
+        body: JSON.stringify({
+          callId: queued.callId,
+          phone: context.phone,
+          contributorName: context.contributorName,
+          recipientName: context.recipientName,
+          organizerName: context.organizerName,
+          occasion: context.occasion,
+          prompt: context.prompt,
+          tone: context.tone,
+          relationship: context.relationship,
+          memories: context.memories,
+          maxSeconds: LIMITS.MAX_CALL_SECONDS,
+          roomName: queued.roomName,
+          callbackUrl,
+          workerSecret,
+        }),
+        signal: AbortSignal.timeout(420_000),
+      });
+      if (!res.ok) {
+        await ctx.runMutation(internal.calls.finalizeFromWorker, {
+          callId: queued.callId,
+          status: 'failed',
+          error: `Worker returned ${res.status}`,
+        });
+        return { ok: false, status: 'failed', callId: queued.callId, error: `Worker returned ${res.status}` };
+      }
+      const body = (await res.json()) as { summary?: { status?: string } };
+      return { ok: true, status: body.summary?.status ?? 'completed', callId: queued.callId };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Worker request failed';
+      await ctx.runMutation(internal.calls.finalizeFromWorker, {
+        callId: queued.callId,
+        status: 'failed',
+        error: message,
+      });
+      return { ok: false, status: 'failed', callId: queued.callId, error: message };
+    }
+  },
+});

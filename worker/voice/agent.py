@@ -26,7 +26,7 @@ from livekit.agents.utils import http_context
 from livekit.plugins import assemblyai
 from livekit.plugins import openai as lk_openai
 
-from .events import post_event
+from .events import post_call_complete, post_event, upload_recording
 from .script import CallContext, DISCLOSURE_VERSION, MAX_SECONDS_DEFAULT, build_instructions, mask_phone, should_end_call
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -258,6 +258,25 @@ async def run_call(payload: dict[str, Any]) -> dict[str, Any]:
         summary["transcript"] = transcript
         summary_path.write_text(json.dumps(summary, indent=2))
         log.info("call %s finished status=%s duration=%s", call_id, summary.get("status"), summary.get("durationSec"))
+        if callback_url:
+            storage_id = None
+            if summary.get("recordingSeconds", 0) > 0:
+                storage_id = await upload_recording(callback_url, shared_secret, call_id, str(wav_path))
+            final_status = "failed"
+            if summary.get("status") == "completed":
+                final_status = "declined" if consent_state.get("declined") else "completed"
+            transcript_text = " ".join(f"{t['role']}: {t['text']}" for t in transcript)
+            await post_call_complete(callback_url, shared_secret, {
+                "callId": call_id,
+                "status": final_status,
+                "durationSec": summary.get("durationSec"),
+                "recordingStorageId": storage_id,
+                "recordingSeconds": summary.get("recordingSeconds"),
+                "transcript": transcript,
+                "transcriptText": transcript_text,
+                "consentRecording": bool(consent_state.get("recording")),
+                "error": summary.get("error"),
+            })
 
     return summary
 
