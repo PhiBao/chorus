@@ -144,10 +144,10 @@ export function Landing() {
             <span>Chorus · Many voices. One film.</span>
             <span className="flex flex-wrap items-center gap-4">
               <span>No analytics. Recordings stay in your studio.</span>
-              <a className="underline decoration-paper-line underline-offset-4" href="https://github.com/PhiBao/buildbreak" target="_blank" rel="noreferrer">
+              <a className="underline decoration-paper-line underline-offset-4" href="https://github.com/PhiBao/chorus" target="_blank" rel="noreferrer">
                 GitHub
               </a>
-              <a className="underline decoration-paper-line underline-offset-4" href="https://github.com/PhiBao/buildbreak/blob/main/docs/proof/README.md" target="_blank" rel="noreferrer">
+              <a className="underline decoration-paper-line underline-offset-4" href="https://github.com/PhiBao/chorus/blob/main/docs/proof/README.md" target="_blank" rel="noreferrer">
                 Proof
               </a>
               <Link className="underline decoration-paper-line underline-offset-4" to="/studio">

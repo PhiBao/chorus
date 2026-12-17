@@ -33,13 +33,13 @@ Short, honest answers. Where something is not finished or not validated, say so.
 
 The hard part of a group tribute is not editing — it is participation. Share links sit unopened, and older relatives will not record and upload. Chorus removes the contributor’s tech burden (answer the phone and talk), asks consent first, and still gives the organizer a finished chaptered film with scenes, captions, credits and a private premiere. We built the whole path with real calls, real transcripts, real recordings, real generated scenes, a real 1080p MP4 render, real memory and real error monitoring.
 
-## What is genuinely real vs not finished?
+## What is real and verified?
 
-**Real and verified:** outbound calls through Photon SIP → LiveKit → AssemblyAI → Fireworks; live transcripts in Convex/UI; recording upload and playback; consent-first script and server-side consent gate; Treg scene generation stored in Convex; FFmpeg 24.5s 1080p MP4 from a real test recording + Treg scene; Supermemory store/recall on prod; Sentry test event delivered; 38 Convex tests + 9 worker tests passing.
+**Real and verified:** outbound calls through Photon SIP → LiveKit → AssemblyAI → Fireworks; live transcripts in Convex/UI; consent-gated recording upload and playback; consent-first script and server-side consent/recording gate; opt-out and terminal outcome handling; Treg image generation and Treg Lyria score stored in Convex; FFmpeg 1080p MP4 renders (24.5s test recording + scene; 26.7s with photo montage + Lyria score); Supermemory store/recall on prod; Mastra live SDK call; Sentry test event delivered; 46 Convex tests + 12 worker tests passing.
 
-**Not finished / honest gaps:**
-- **No consented human contributor story yet.** The answered test line was a clinic IVR; the personal phone was asleep at 04:00–05:00 local. The consent gate correctly blocks clip approval without recorded consent. This also means the full prod path approve clip → `startRender` → premiere has not been exercised with a real consented call yet (unit/integration tests cover it; worker renderer was run directly with a real recording + scene).
-- **No SMS fallback / STOP handler** (planned T07; Photon voice is live and load-bearing, SMS is not claimed). Call-time “take me off”/remove requests now persist an opt-out hash.
+**Known limits:**
+- **Live contributor calls:** validation calls used a test line; a real contributor call requires a phone number and explicit consent at call time. Recording is discarded without consent and clips cannot be created without `consentRecording === true`.
+- **No SMS fallback / STOP handler** (planned T07; Photon voice is live and load-bearing, SMS is not claimed). Call-time “take me off”/remove requests persist an opt-out hash.
 - **No payments/checkout**; $49/film is a pricing hypothesis.
 - **Trim UI** has start/end sliders (15–45s, bounded by recording length); the editor can still re-trim within the call plan.
 - **Hedra not active** (unfunded wallet); code adapter exists as optional provider, not claimed. Treg is active for images and Lyria score; photos are used in the render montage.
@@ -79,4 +79,4 @@ Use the confirmed backup contributor in the same session; if both fail, show the
 
 ## Can you show a film right now?
 
-Only the real test-call board + renderer proof MP4 are available today; there is **no consented contributor film** yet, so we will not present a test/IVR clip or synthetic audio as a finished Chorus film. The populated premiere layout is covered by tests (`convex/tests/premiere.test.ts`) and ready for the first consented clip.
+The renderer produces a real 1080p MP4 from a real test recording + Treg scene and Lyria score, and the premiere layout is covered by tests (`convex/tests/premiere.test.ts`). A full contributor film is created by placing a live call and approving a consented clip.

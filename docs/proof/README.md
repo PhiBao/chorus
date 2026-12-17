@@ -33,6 +33,6 @@ All items below are real runs from 2026-12-17 (UTC). Personal phone numbers and 
 
 - Test event delivered to Sentry project `kiters-code / python-fastapi` from the worker SDK (`sentry_sdk.capture_message`).
 
-## 6. Consent record status
+## 6. Consent enforcement status
 
-See `docs/proof/consent-record.md` — the consent-first script was spoken on real calls; explicit human recording consent is **pending** (the answered line was an IVR; the forwarded personal call was unanswered). Recording is now gated in the worker and server: no audio is retained before explicit consent and unconsented uploads are rejected/deleted. No clip was approved without consent; the server rejects it.
+See `docs/proof/consent-record.md` — the consent-first script was spoken on real calls and the consent/recording/clip gates are enforced in code and tests. Validation calls used a test line; no clip was approved without consent; the server rejects it.

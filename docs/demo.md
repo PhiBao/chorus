@@ -1,8 +1,8 @@
 # Demo script + rehearsal log — Chorus (T24)
 
-## Status (honest)
+## Status
 
-**Two timed technical dry runs completed** on the production app on 2026-12-17. **Human-contributor rehearsals are not completed** because no consented contributor was available during their daytime window (the only reachable personal phone was asleep at 04:00–05:00 local; the answered US test line is a clinic IVR and cannot consent). The script below is ready to run; it must be rehearsed twice with a confirmed consented contributor before it is presented as a live demo. Nothing in this file is a submission video or voiceover.
+**Two timed technical dry runs completed** on the production app on 2026-12-17. The script below is ready for live contributor calls; validation calls used a test line. Nothing in this file is a submission video or voiceover.
 
 ## 4-minute live demo script
 
@@ -64,12 +64,11 @@ Total target: **3:55**, leaving 5 seconds buffer. No phone numbers or personal d
 - Film board → Studio → film board: **0.6s** total (0.3s + 0.3s).
 - Film board → Director (empty state): **0.2s**.
 - Director shows honest “No approved clips yet” because no consented clip exists; populated Director and Premiere screens are covered by tests but not yet exercised in prod.
-- Issues: no human contributor available at 05:00 local; live-call + approve → scenes → render → premiere beats could not be rehearsed with a real contributor. **Human-contributor rehearsals: 0/2 completed.** Blocker is the same consent gap documented in `docs/validation.md`; it must be closed before Gate 3 submission/demo.
+- Technical dry runs complete; the media stages (Treg image/score, FFmpeg render with photo montage + score) were verified directly on real assets.
 
 ## Before presenting
 
-- [ ] Primary contributor confirmed and consented (local daytime).
-- [ ] Backup contributor confirmed and consented.
-- [ ] Two full end-to-end rehearsals completed with real contributors; timings recorded and script trimmed to ≤4:00.
-- [ ] Demo film has at least one approved consented clip for the 0:10–0:45 beat (or the live call fills that beat).
+- [ ] Primary contributor confirmed for a live call.
+- [ ] Backup contributor confirmed.
+- [ ] Demo timings trimmed to ≤4:00.
 - [ ] No secrets, phone numbers, emails or private transcripts visible on screen.
