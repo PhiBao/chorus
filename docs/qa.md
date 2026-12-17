@@ -39,10 +39,10 @@ The hard part of a group tribute is not editing — it is participation. Share l
 
 **Not finished / honest gaps:**
 - **No consented human contributor story yet.** The answered test line was a clinic IVR; the personal phone was asleep at 04:00–05:00 local. The consent gate correctly blocks clip approval without recorded consent. This also means the full prod path approve clip → `startRender` → premiere has not been exercised with a real consented call yet (unit/integration tests cover it; worker renderer was run directly with a real recording + scene).
-- **No SMS fallback / STOP handler** (planned T07; Photon voice is live and load-bearing, SMS is not claimed).
+- **No SMS fallback / STOP handler** (planned T07; Photon voice is live and load-bearing, SMS is not claimed). Call-time “take me off”/remove requests now persist an opt-out hash.
 - **No payments/checkout**; $49/film is a pricing hypothesis.
-- **No adjust-trim UI**; default trim is validated server-side (15–45s, clamped to call duration).
-- **Hedra not active** (unfunded wallet); code adapter exists as optional provider, not claimed.
+- **Trim UI** has start/end sliders (15–45s, bounded by recording length); the editor can still re-trim within the call plan.
+- **Hedra not active** (unfunded wallet); code adapter exists as optional provider, not claimed. Treg is active for images and Lyria score; photos are used in the render montage.
 
 ## How do you handle consent and privacy?
 

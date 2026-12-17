@@ -58,8 +58,33 @@
     "codecs": "h264/aac"
   },
   "supermemory": {
-    "rememberFilm": { "ok": true },
-    "recallForFilm": ["Mom (son) — Birthday. Prompt: a favorite memory of Mom. Tone: warm. People: Clinic test line (friend)."]
+    "rememberFilm": {
+      "ok": true
+    },
+    "recallForFilm": [
+      "Mom (son) \u2014 Birthday. Prompt: a favorite memory of Mom. Tone: warm. People: Clinic test line (friend)."
+    ]
   },
-  "sentry": { "testMessageDelivered": true, "project": "kiters-code / python-fastapi" }
+  "sentry": {
+    "testMessageDelivered": true,
+    "project": "kiters-code / python-fastapi"
+  },
+  "musicScene": {
+    "sceneId": "k97c0d8783tegrzj5b6s8k1xcs8m8s3j",
+    "model": "google-ai.music-gen.lyria-3-clip",
+    "status": "ready",
+    "costCents": 4
+  },
+  "renderV2": {
+    "worker": "https://chorus-worker-kiter.fly.dev/render",
+    "http": 200,
+    "sizeBytes": 1747132,
+    "durationSec": 26.72,
+    "resolution": "1920x1080",
+    "codecs": "h264/aac",
+    "features": [
+      "photo montage",
+      "Treg Lyria score"
+    ]
+  }
 }

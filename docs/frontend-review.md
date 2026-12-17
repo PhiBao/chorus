@@ -48,14 +48,22 @@ Mobile 390×844:
 - New film: Tab order `Chorus home → Studio → Sign out → ← Studio → Recipient name → Relationship → Occasion → Tone`; every stop has a solid focus outline. Native select controls remain operable with arrow keys.
 - Studio / Film studio / Director: links and buttons are native `<a>`/`<button>` elements in DOM order; disabled “Direct the film” and “No calls to start” are skipped as expected.
 
+## Post-review fixes (2026-12-17)
+
+- CallCard now requires `consentRecording === true` and recording length ≥15s before showing “Use this clip”; added accessible start/end trim sliders (15–45s) with live timecode and recording-length bounds.
+- Film status supports `calls_complete`; Studio/FilmStudio status pills and Director render lock updated.
+- Director shows the Mastra/fallback editorial reason per chapter and a Score panel with generate button/audio preview.
+- Photos are now used in the rendered film montage; Treg Lyria score is real.
+- Landing/test gaps unchanged until a consented human film exists.
+
 ## Known gaps (honest)
 
 - **Populated Director and Premiere screenshots are not captured** because production has no consented approved clip yet; those layouts were reviewed in code and covered by `convex/tests/editor.test.ts`, `renders.test.ts` and `premiere.test.ts`. The Premiere unavailable state is captured at both widths.
 - **AuthKit session drops on a hard reload in the test browser** (SPA navigation stays signed in; clicking Sign in re-authenticates). This is tracked as a WorkOS/AuthKit session-persistence limitation, not hidden.
-- **“Adjust trim” UI** is not built yet; the calling board approves a default trim (0–45s, clamped to call length) and the server validates 15–45s bounds.
+- **Trim UI** now has start/end sliders (15–45s, bounded by recording length); populated Director/premiere still need a consented clip to visually verify.
 - **Studio thumbnails** use the typographic card rather than the first uploaded photo.
 - **Film status pill** can still read “Calling” after all calls are terminal with no clips; status advances to “Ready to direct” on first clip approval.
-- **Photo thumbnails / previews** in the wizard list filename chips only (upload itself works and is validated server-side).
+- **Photo thumbnails / previews** in the wizard list filename chips only (upload works, is validated server-side, and photos now appear in the rendered montage).
 
 ## Verification
 

@@ -11,3 +11,10 @@ Date: 2026-12-17 (UTC).
 ## Pipeline verified (Convex + Treg)
 
 `npx convex run --prod scenes:submitScene` created scene `k97e5rgz...` for the test film: Treg submitted prediction `ct6xybgy...`, `pollTregScene` downloaded the PNG into Convex storage (`kg20ne5x...`), scene status became `ready`, cost ledger 1 cent. End-to-end image generation + storage works.
+
+
+## Music addendum (2026-12-17)
+
+- Catalog model `google-ai.music-gen.lyria-3-clip` ($0.04 per 30s clip, model param `lyria-3-clip-preview`) returns an inline base64 MP3.
+- Verified through Convex prod `scenes:submitScene(kind=music)` → MP3 stored in Convex storage; scene `k97c0d8783tegrzj5b6s8k1xcs8m8s3j`, status `ready`, cost 4¢.
+- The worker renderer mixes the track at 16% volume under chapter audio; a 26.7s 1080p test render with photo montage + Lyria score completed HTTP 200 (1.75 MB).

@@ -15,7 +15,11 @@ All items below are real runs from 2026-12-17 (UTC). Personal phone numbers and 
 
 ## 3. Real film render
 
-- Fly worker `POST /render` with a manifest built from the real call recording + Treg scene produced a 24.5s 1080p H.264/AAC MP4 (1.38 MB). Local test file `/tmp/opencode/test-film.mp4`; renderer code `worker/render/ffmpeg_plan.py`.
+- Fly worker `POST /render` with a manifest built from the real call recording + Treg scene produced a 24.5s 1080p H.264/AAC MP4 (1.38 MB). A second run with real photo montage + real Treg Lyria score produced a 26.7s 1080p H.264/AAC MP4 (1.75 MB). Renderer code `worker/render/ffmpeg_plan.py`.
+
+## 3b. Real Treg Lyria score
+
+- `scenes:submitScene(kind=music)` on prod → Treg `google-ai.music-gen.lyria-3-clip` → MP3 stored in Convex storage; scene `k97c0d8783tegrzj5b6s8k1xcs8m8s3j`, status `ready`, cost 4¢. The second render mixed this track under the chapter audio.
 
 ## 4. Real memory (Supermemory)
 
@@ -27,4 +31,4 @@ All items below are real runs from 2026-12-17 (UTC). Personal phone numbers and 
 
 ## 6. Consent record status
 
-See `docs/proof/consent-record.md` — the consent-first script was spoken and recorded on real calls; explicit human recording consent is **pending** (the answered line was an IVR; the forwarded personal call was unanswered). No clip was approved without consent; the server rejects it.
+See `docs/proof/consent-record.md` — the consent-first script was spoken on real calls; explicit human recording consent is **pending** (the answered line was an IVR; the forwarded personal call was unanswered). Recording is now gated in the worker and server: no audio is retained before explicit consent and unconsented uploads are rejected/deleted. No clip was approved without consent; the server rejects it.

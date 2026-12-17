@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** Fireworks `auto` router (OpenAI-compatible) for the call agent and Mastra editor; Treg `replicate.image-gen.flux-schnell` for scene images
 - **Started:** 2026-12-17T20:22:05Z
-- **Last updated:** 2026-12-17T22:15:00Z
+- **Last updated:** 2026-12-17T22:42:00Z
 
 ## Partner evidence
 
@@ -54,3 +54,15 @@ Wrote the timed 4-minute demo script, pre-warm checklist, primary/backup contrib
 
 ### 2026-12-17 - 4639970
 Prepared the Gate 3 draft submission package outside the repo (`build/submission/SUBMISSION.md`, `QA.md`, `CHECKLIST.md`), verified live form fields from the client bundle, ran logged-out access checks (all existing public links 200), scored the finalist bar honestly (7.0 average; WOW 6, demo 5) and redacted the SIP trunk identifier in the voice spike doc. Nothing submitted; final deploy/health/render verification run for T26.
+
+### 2026-12-17 - 69b17a5
+Hardened the consent contract: recording is gated on the assistant's separate recording question plus an explicit affirmative, audio is discarded/unlinked without consent, Convex rejects and deletes unconsented uploads, opt-out requests persist a phone hash, and minor/wrong-number/declined outcomes map to terminal call statuses (`worker/voice/script.py`, `worker/voice/agent.py`, `convex/calls.ts`, tests).
+
+### 2026-12-17 - 661629b
+Fixed film state and clip handling: film status rolls up to `calls_complete`/`ready_to_direct`, trims are bounded by actual recording length, `films.updatePlan` validates plans server-side, active renders are locked, and the calling board has accessible start/end trim sliders (`convex/calls.ts`, `convex/clips.ts`, `convex/films.ts`, `convex/renders.ts`, `src/components/CallCard.tsx`).
+
+### 2026-12-17 - 3f22656
+Wired the remaining media pipeline: uploaded photos become a rendered photo montage, Treg Lyria (`google-ai.music-gen.lyria-3-clip`, $0.04/30s) generates a real score from `musicPrompt`, Director has a Generate score button/audio preview, worker auth fails closed, and render temp dirs are cleaned (`convex/scenes.ts`, `convex/lib/treg.ts`, `src/routes/Director.tsx`, `worker/render/ffmpeg_plan.py`).
+
+### 2026-12-17 - 9a1c7bc
+Added an editorial `reason` to each Mastra/fallback chapter plan and surfaced it in the Director (`convex/lib/filmPlan.ts`, `src/routes/Director.tsx`). Real verification after deploy: Treg Lyria score stored on prod (scene `k97c0d8783tegrzj5b6s8k1xcs8m8s3j`, 4¢) and a 26.7s 1080p MP4 with photo montage + score rendered by the Fly worker (1.75 MB).

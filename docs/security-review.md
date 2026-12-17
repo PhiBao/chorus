@@ -21,9 +21,16 @@ Date: 2026-12-17. Scope: Convex functions/HTTP endpoints, worker endpoints, publ
 | Data deletion | Mitigated | `films.remove` deletes DB rows, storage assets, and schedules Supermemory document deletion for film/call docs. |
 | Worker cold start / OOM | Mitigated | Fly VM 1 GB, `min_machines_running=0` with long-lived `/call` request; OOM observed at 512 MB and fixed. Residual: shared CPU VAD warnings under load. |
 
+## Post-review hardening (2026-12-17)
+
+- **Consent-gated recording:** worker recorder discards audio until explicit recording consent; Convex `finalizeFromWorker` rejects and deletes unconsented uploads; consent requires the assistant's recording question + explicit affirmative (no substring `ok`/`yes` matches). Tests: `worker/voice/tests/test_script.py`, `convex/tests/callDispatch.test.ts`.
+- **Opt-out/outcomes:** `optout.requested` persists an opt-out hash and marks contributors `opted_out`; wrong-number/minor/declined statuses are terminal; `recordOptOut` shares the same helper.
+- **State/validation:** film status rolls up to `calls_complete`/`ready_to_direct`; trim bounds use `recordingSeconds`; `films.updatePlan` validates plans server-side; active render lock prevents double renders.
+- **Worker auth:** `/call` and `/render` fail closed if `WORKER_SHARED_SECRET` is missing; render temp dirs cleaned after response.
+
 ## Residual risks (known)
 
-- No user-facing way to add an opt-out from the UI yet (`calls.recordOptOut` internal exists; SMS STOP handler arrives with T07 Photon component work).
+- No user-facing opt-out page or SMS STOP handler yet (call-time “take me off”/remove requests now persist opt-out; SMS STOP arrives with T07 Photon component work).
 - Transcripts/recordings are stored unencrypted at rest in Convex storage (platform-managed); documented in README.
 - WorkOS AuthKit session is per-tab in our testing flow; users sign in once per browser tab (AuthKit behavior).
 - Convex function-level Sentry exception reporting requires Pro; we use Sentry in frontend and worker.
