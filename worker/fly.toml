@@ -1,0 +1,22 @@
+app = "chorus-worker-kiter"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  LLM_BASE_URL = "https://api.fireworks.ai/inference/v1"
+  CALL_AGENT_MODEL = "auto"
+  CALL_MAX_SECONDS = "360"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
