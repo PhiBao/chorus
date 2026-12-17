@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="Inter, system-ui, sans-serif">
+  <rect width="1200" height="560" fill="#F6F1E7"/>
+  <text x="56" y="56" font-family="Georgia, serif" font-size="32" fill="#14110F">From a phone call to a film</text>
+  <text x="56" y="82" font-size="13" fill="#7A6E60">Every step leaves a proof artifact in Convex.</text>
+
+  <!-- Steps -->
+  <g font-size="13" fill="#4A4138">
+    <rect x="50" y="120" width="180" height="150" rx="10" fill="#ECE4D4" stroke="#D8CEBD"/>
+    <text x="66" y="148" font-size="14" font-weight="600" fill="#14110F">1 · Create film</text>
+    <text x="66" y="172">Recipient + prompt</text>
+    <text x="66" y="192">Contributors + attestation</text>
+    <text x="66" y="212">Photos (optional)</text>
+    <text x="66" y="244" font-family="ui-monospace, monospace" font-size="11" fill="#7A6E60">proof: film row, consent</text>
+
+    <rect x="260" y="120" width="180" height="150" rx="10" fill="#ECE4D4" stroke="#D8CEBD"/>
+    <text x="276" y="148" font-size="14" font-weight="600" fill="#14110F">2 · Call</text>
+    <text x="276" y="172">Photon SIP → LiveKit</text>
+    <text x="276" y="192">AssemblyAI STT/TTS</text>
+    <text x="276" y="212">AI disclosure + consent</text>
+    <text x="276" y="244" font-family="ui-monospace, monospace" font-size="11" fill="#7A6E60">proof: transcript, WAV</text>
+
+    <rect x="470" y="120" width="180" height="150" rx="10" fill="#ECE4D4" stroke="#D8CEBD"/>
+    <text x="486" y="148" font-size="14" font-weight="600" fill="#14110F">3 · Review clip</text>
+    <text x="486" y="172">Realtime board</text>
+    <text x="486" y="192">Recording playback</text>
+    <text x="486" y="212">Consent-gated approval</text>
+    <text x="486" y="244" font-family="ui-monospace, monospace" font-size="11" fill="#7A6E60">proof: clip row, events</text>
+
+    <rect x="680" y="120" width="180" height="150" rx="10" fill="#ECE4D4" stroke="#D8CEBD"/>
+    <text x="696" y="148" font-size="14" font-weight="600" fill="#14110F">4 · Direct</text>
+    <text x="696" y="172">Mastra plan + fallback</text>
+    <text x="696" y="192">Treg scene images</text>
+    <text x="696" y="212">Supermemory recall</text>
+    <text x="696" y="244" font-family="ui-monospace, monospace" font-size="11" fill="#7A6E60">proof: plan, job ids</text>
+
+    <rect x="890" y="120" width="180" height="150" rx="10" fill="#ECE4D4" stroke="#D8CEBD"/>
+    <text x="906" y="148" font-size="14" font-weight="600" fill="#14110F">5 · Render</text>
+    <text x="906" y="172">FFmpeg 1080p MP4</text>
+    <text x="906" y="192">Scenes · captions · credits</text>
+    <text x="906" y="212">Convex storage</text>
+    <text x="906" y="244" font-family="ui-monospace, monospace" font-size="11" fill="#7A6E60">proof: MP4 + duration</text>
+
+    <rect x="470" y="350" width="600" height="130" rx="10" fill="#0E0C0B" stroke="#1A1614"/>
+    <text x="492" y="382" font-size="14" font-weight="600" fill="#F3EDE2">6 · Premiere (/f/:token)</text>
+    <text x="492" y="408" fill="#A79C8E">Dark theater page · private link · chapters · credits · download · noindex</text>
+    <text x="492" y="432" fill="#A79C8E">Public query whitelists fields; revoke/rotate token any time.</text>
+    <text x="492" y="458" font-family="ui-monospace, monospace" font-size="11" fill="#A79C8E">proof: share token + render asset URL</text>
+  </g>
+
+  <defs>
+    <marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#14110F"/></marker>
+  </defs>
+  <line x1="230" y1="195" x2="260" y2="195" stroke="#14110F" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="440" y1="195" x2="470" y2="195" stroke="#14110F" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="650" y1="195" x2="680" y2="195" stroke="#14110F" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="860" y1="195" x2="890" y2="195" stroke="#14110F" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M980 270 C980 320 900 330 820 350" fill="none" stroke="#14110F" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="150" y="310" font-size="12" fill="#7A6E60">Consent is asked before the interview; no consent → no clip.</text>
+</svg>

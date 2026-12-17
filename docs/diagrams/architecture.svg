@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Inter, system-ui, sans-serif">
+  <rect width="1200" height="720" fill="#F6F1E7"/>
+  <text x="56" y="58" font-family="Georgia, serif" font-size="34" fill="#14110F">Chorus architecture</text>
+  <text x="56" y="84" font-size="14" fill="#7A6E60">Trust boundaries and the path of a memory · solid = user data, dashed = secrets/credentials</text>
+
+  <!-- Browser -->
+  <rect x="56" y="130" width="250" height="190" rx="12" fill="#ECE4D4" stroke="#D8CEBD"/>
+  <text x="76" y="162" font-size="16" font-weight="600" fill="#14110F">Browser (Vercel)</text>
+  <text x="76" y="188" font-size="13" fill="#4A4138">Vite + React 19 · WorkOS AuthKit</text>
+  <text x="76" y="210" font-size="13" fill="#4A4138">Studio · Calling board · Director</text>
+  <text x="76" y="232" font-size="13" fill="#4A4138">Premiere /f/:token (public, noindex)</text>
+  <text x="76" y="264" font-size="12" fill="#7A6E60">Holds no partner secrets.</text>
+  <text x="76" y="284" font-size="12" fill="#7A6E60">Talks only to Convex + Sentry.</text>
+
+  <!-- Convex -->
+  <rect x="390" y="110" width="400" height="330" rx="12" fill="#F6F1E7" stroke="#14110F" stroke-width="1.5"/>
+  <text x="412" y="146" font-size="17" font-weight="600" fill="#14110F">Convex Cloud (backend-of-record)</text>
+  <text x="412" y="172" font-size="13" fill="#4A4138">Realtime queries · auth-scoped mutations</text>
+  <text x="412" y="194" font-size="13" fill="#4A4138">Durable film workflow · scheduler · rate limiter</text>
+  <text x="412" y="216" font-size="13" fill="#4A4138">Call events · recordings · scenes · renders</text>
+  <text x="412" y="238" font-size="13" fill="#4A4138">HTTP worker callbacks (x-worker-secret)</text>
+  <text x="412" y="274" font-size="13" fill="#14110F" font-weight="600">Tables</text>
+  <text x="412" y="296" font-size="12" fill="#4A4138">films · contributors · calls · callEvents</text>
+  <text x="412" y="316" font-size="12" fill="#4A4138">clips · scenes · renders · memories · optOuts</text>
+  <text x="412" y="352" font-size="13" fill="#14110F" font-weight="600">Actions</text>
+  <text x="412" y="374" font-size="12" fill="#4A4138">Mastra editor plan · Treg scene submit/poll</text>
+  <text x="412" y="394" font-size="12" fill="#4A4138">Worker dispatch · FFmpeg render orchestration</text>
+  <text x="412" y="418" font-size="12" fill="#7A6E60">Secrets live here (Convex env), never in browser.</text>
+
+  <!-- Worker -->
+  <rect x="880" y="130" width="264" height="240" rx="12" fill="#ECE4D4" stroke="#D8CEBD"/>
+  <text x="900" y="162" font-size="16" font-weight="600" fill="#14110F">Fly.io worker</text>
+  <text x="900" y="188" font-size="13" fill="#4A4138">Python 3.12 · FastAPI</text>
+  <text x="900" y="212" font-size="13" fill="#14110F" font-weight="600">Voice process</text>
+  <text x="900" y="234" font-size="12" fill="#4A4138">LiveKit Agents · AssemblyAI STT/TTS</text>
+  <text x="900" y="254" font-size="12" fill="#4A4138">Fireworks LLM · WAV recorder</text>
+  <text x="900" y="282" font-size="13" fill="#14110F" font-weight="600">Render process</text>
+  <text x="900" y="304" font-size="12" fill="#4A4138">FFmpeg · title cards · captions</text>
+  <text x="900" y="324" font-size="12" fill="#4A4138">Ken Burns scenes · concat MP4</text>
+  <text x="900" y="352" font-size="12" fill="#7A6E60">min_machines=0 · /call holds request</text>
+
+  <!-- External partners -->
+  <rect x="56" y="500" width="1088" height="160" rx="12" fill="#ECE4D4" stroke="#D8CEBD"/>
+  <text x="76" y="532" font-size="15" font-weight="600" fill="#14110F">External partner services</text>
+  <text x="76" y="562" font-size="13" fill="#4A4138">Photon — US voice number + SIP credential (caller ID/trunk)</text>
+  <text x="76" y="586" font-size="13" fill="#4A4138">LiveKit Cloud — SIP rooms + outbound trunk</text>
+  <text x="76" y="610" font-size="13" fill="#4A4138">AssemblyAI — streaming STT + TTS</text>
+  <text x="76" y="634" font-size="13" fill="#4A4138">Treg — flux-schnell scene images</text>
+  <text x="520" y="562" font-size="13" fill="#4A4138">Supermemory — per-organizer memory namespace</text>
+  <text x="520" y="586" font-size="13" fill="#4A4138">WorkOS — AuthKit identity (JWT verified by Convex)</text>
+  <text x="520" y="610" font-size="13" fill="#4A4138">Sentry — errors (frontend + worker)</text>
+  <text x="520" y="634" font-size="13" fill="#4A4138">Fireworks — OpenAI-compatible LLM (`auto`)</text>
+  <text x="960" y="562" font-size="13" fill="#7A6E60">Hedra adapter present,</text>
+  <text x="960" y="586" font-size="13" fill="#7A6E60">unfunded, not claimed.</text>
+
+  <!-- Arrows -->
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#14110F"/></marker>
+  </defs>
+  <line x1="306" y1="210" x2="390" y2="210" stroke="#14110F" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="318" y="200" font-size="11" fill="#7A6E60">WorkOS JWT</text>
+  <line x1="790" y1="220" x2="880" y2="220" stroke="#14110F" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="796" y="210" font-size="11" fill="#7A6E60">dispatch</text>
+  <line x1="880" y1="250" x2="790" y2="250" stroke="#7A6E60" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text x="800" y="270" font-size="11" fill="#7A6E60">events/recording</text>
+  <line x1="590" y1="440" x2="590" y2="500" stroke="#7A6E60" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <line x1="1012" y1="370" x2="1012" y2="500" stroke="#7A6E60" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+</svg>
