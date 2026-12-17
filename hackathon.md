@@ -4,7 +4,7 @@
 - **Event:** Build Break
 - **What it does:** Calls contributors with an AI interviewer, collects one memory each with consent, and turns their voices into a chaptered film with scenes, captions and a private premiere.
 - **Live app:** https://chorus-jet-tau.vercel.app
-- **Repo:** https://github.com/PhiBao/buildbreak
+- **Repo:** https://github.com/PhiBao/chorus
 - **Frontend:** Vercel
 - **Convex deployment:** https://clean-yak-411.convex.cloud
 - **Components:** @convex-dev/rate-limiter, @convex-dev/workflow
