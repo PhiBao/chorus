@@ -71,7 +71,7 @@ export function fallbackPlan(film: FilmForPlan, clips: PlanClipInput[]): FilmPla
   };
 }
 
-export function validatePlan(raw: unknown, film: FilmForPlan, clips: PlanClipInput[]): FilmPlan | null {
+export function validatePlan(raw: unknown, _film: FilmForPlan, clips: PlanClipInput[]): FilmPlan | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
   const rawChapters = obj.chapters;
@@ -123,7 +123,7 @@ export function extractJsonObject(text: string): unknown | null {
   }
 }
 
-export function buildEditorPrompt(film: FilmForPlan, clips: PlanClipInput[]): string {
+export function buildEditorPrompt(film: FilmForPlan, clips: PlanClipInput[], priorMemories: string[] = []): string {
   const clipLines = clips
     .sort((a, b) => a.order - b.order)
     .map(
@@ -139,6 +139,10 @@ Tone: ${film.tone}
 
 Clips (all approved, with consent):
 ${clipLines}
+${priorMemories.length ? `
+Earlier remembered context (avoid repeating the same story angle if possible):
+- ${priorMemories.join('\n- ')}
+` : ''}
 
 Return ONLY a JSON object with this shape:
 {

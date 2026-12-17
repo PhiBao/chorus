@@ -468,6 +468,10 @@ export const finalizeFromWorker = internalMutation({
       data: { durationSec: args.durationSec, recordingSeconds: args.recordingSeconds, error: args.error },
       at: now,
     });
+    const effectiveConsent = args.consentRecording ?? call.consentRecording;
+    if (args.status === 'completed' && effectiveConsent === true) {
+      await ctx.scheduler.runAfter(0, internal.memories.rememberCall, { callId });
+    }
     return { ok: true };
   },
 });
@@ -507,6 +511,16 @@ export const dialContributor = internalAction({
       filmId: args.filmId,
       contributorId: args.contributorId,
     });
+    let recalled: string[] = [];
+    try {
+      recalled = await ctx.runAction(internal.memories.recallForContributor, {
+        contributorId: args.contributorId,
+        recipientName: context.recipientName,
+      });
+    } catch {
+      recalled = [];
+    }
+    context.memories = [...context.memories, ...recalled].slice(0, 4);
     const workerUrl = process.env.WORKER_URL;
     const workerSecret = process.env.WORKER_SHARED_SECRET;
     const callbackUrl = process.env.CONVEX_SITE_URL ?? 'https://clean-yak-411.convex.site';
@@ -533,7 +547,7 @@ export const dialContributor = internalAction({
           tone: context.tone,
           relationship: context.relationship,
           memories: context.memories,
-          maxSeconds: LIMITS.MAX_CALL_SECONDS,
+          maxSeconds: Math.min(LIMITS.MAX_CALL_SECONDS, Number(process.env.CALL_MAX_SECONDS) || LIMITS.MAX_CALL_SECONDS),
           roomName: queued.roomName,
           callbackUrl,
           workerSecret,

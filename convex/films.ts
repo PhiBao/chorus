@@ -1,6 +1,7 @@
 import { internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireOwnerId, requireOwnedFilm } from './lib/authz';
+import { internal } from './_generated/api';
 import { isValidTimezone } from './lib/quietHours';
 import {
   LIMITS,
@@ -51,6 +52,7 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await ctx.scheduler.runAfter(0, internal.memories.rememberFilm, { filmId });
     return { filmId };
   },
 });
@@ -146,6 +148,17 @@ export const remove = mutation({
     const contributors = await ctx.db.query('contributors').withIndex('by_film', (q) => q.eq('filmId', filmId)).collect();
     for (const contributor of contributors) await ctx.db.delete(contributor._id);
     const memories = await ctx.db.query('memories').withIndex('by_film', (q) => q.eq('filmId', filmId)).collect();
+    if (memories.length > 0) {
+      const byNamespace = new Map<string, string[]>();
+      for (const memory of memories) {
+        const list = byNamespace.get(memory.namespace) ?? [];
+        list.push(memory.docId);
+        byNamespace.set(memory.namespace, list);
+      }
+      for (const [namespace, docIds] of byNamespace) {
+        await ctx.scheduler.runAfter(0, internal.memories.forgetFilm, { namespace, docIds });
+      }
+    }
     for (const memory of memories) await ctx.db.delete(memory._id);
     await ctx.db.delete(filmId);
     return { deleted: true };

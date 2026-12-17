@@ -1,6 +1,7 @@
 import { internalQuery, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireOwnedFilm } from './lib/authz';
+import { internal } from './_generated/api';
 import { isValidTimezone } from './lib/quietHours';
 import { phoneHash } from './lib/optOut';
 import { normalizePhone } from './lib/phone';
@@ -59,6 +60,7 @@ export const add = mutation({
       updatedAt: now,
     });
     await ctx.db.patch(args.filmId, { updatedAt: now });
+    await ctx.scheduler.runAfter(0, internal.memories.rememberFilm, { filmId: args.filmId });
     return { contributorId, ownerId };
   },
 });

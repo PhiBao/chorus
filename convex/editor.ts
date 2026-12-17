@@ -32,7 +32,13 @@ export const planFilm = internalAction({
             'You are a careful film editor. You answer only with valid JSON matching the requested shape. You never invent facts about contributors.',
           model: provider(process.env.CALL_AGENT_MODEL ?? 'auto') as never,
         });
-        const result = await editor.generate(buildEditorPrompt(film, clips));
+        let priorMemories: string[] = [];
+        try {
+          priorMemories = await ctx.runAction(internal.memories.recallForFilm, { filmId: args.filmId });
+        } catch {
+          priorMemories = [];
+        }
+        const result = await editor.generate(buildEditorPrompt(film, clips, priorMemories));
         const text = typeof result.text === 'string' ? result.text : '';
         const parsed = extractJsonObject(text);
         plan = validatePlan(parsed, film, clips);

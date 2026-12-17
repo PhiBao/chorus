@@ -42,6 +42,7 @@ export function FilmStudio() {
   const contributorsQuery = useQuery(api.contributors.listByFilm, filmId && user ? { filmId: filmId as never } : 'skip');
   const callsQuery = useQuery(api.calls.listByFilm, filmId && user ? { filmId: filmId as never } : 'skip');
   const clipsQuery = useQuery(api.clips.listByFilm, filmId && user ? { filmId: filmId as never } : 'skip');
+  const memoriesQuery = useQuery(api.memories.listByFilm, filmId && user ? { filmId: filmId as never } : 'skip');
 
   const startFilmCalls = useMutation(api.workflows.startFilmCalls);
   const startContributorCall = useMutation(api.workflows.startContributorCall);
@@ -94,6 +95,7 @@ export function FilmStudio() {
   const contributors = contributorsQuery as unknown as ContributorDoc[];
   const calls = callsQuery as unknown as CallDoc[];
   const clips = clipsQuery as unknown as ClipDoc[];
+  const memories = (memoriesQuery ?? []) as Array<{ _id: string; summary: string }>;
 
   const callsByContributor = new Map<string, CallDoc[]>();
   for (const call of calls) {
@@ -202,10 +204,20 @@ export function FilmStudio() {
             </div>
             <div className="rounded-md border border-paper-line bg-paper-deep/40 p-5">
               <p className="font-mono text-xs uppercase tracking-wider text-muted">What Chorus remembers</p>
-              <p className="mt-2 text-sm text-ink-soft">
-                Chorus remembers relationships and past stories so the next call feels personal. Memories appear
-                here as calls complete.
-              </p>
+              {memories.length === 0 ? (
+                <p className="mt-2 text-sm text-ink-soft">
+                  Chorus remembers relationships and past stories so the next call feels personal. Memories appear
+                  here as calls complete.
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-sm text-ink-soft">
+                  {memories.slice(0, 6).map((m) => (
+                    <li key={m._id} className="border-l-2 border-ochre pl-2">
+                      {m.summary}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </aside>
 
