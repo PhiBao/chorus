@@ -99,4 +99,26 @@ describe('clips', () => {
     const calls = await a.query(api.calls.listByFilm, { filmId });
     expect(calls).toHaveLength(1);
   });
+
+  it('bounds clip trims by the actual recording length, not ringing-inclusive call duration', async () => {
+    const t = newTest();
+    const a = t.withIdentity(alice);
+    const { filmId } = await a.mutation(api.films.create, {
+      recipientName: 'Dad', relationship: 'father', occasion: 'Birthday', prompt: 'a favorite memory', tone: 'warm',
+      timezone: allowedTz(), callWindow: 'afternoon',
+    });
+    const { contributorId } = await a.mutation(api.contributors.add, {
+      filmId, name: 'Aunt Mai', phone: '+17815550101', relationship: 'sister', timezone: allowedTz(), window: 'afternoon', attestConsent: true,
+    });
+    const queued = await t.mutation(internal.calls.createQueued, { filmId, contributorId });
+    await t.mutation(internal.calls.finalizeFromWorker, {
+      callId: queued.callId, status: 'completed', durationSec: 120, recordingSeconds: 30, consentRecording: true,
+      transcript: [{ role: 'user', text: 'He fixed my bike.', at: Date.now() }], transcriptText: 'He fixed my bike.',
+    });
+    await expect(
+      a.mutation(api.clips.create, { callId: queued.callId, startMs: 0, endMs: 40_000, transcriptExcerpt: 'x' }),
+    ).rejects.toThrow('exceeds the call duration');
+    const { clipId } = await a.mutation(api.clips.create, { callId: queued.callId, startMs: 0, endMs: 30_000, transcriptExcerpt: 'x' });
+    expect(clipId).toBeTruthy();
+  });
 });

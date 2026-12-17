@@ -104,7 +104,7 @@ export function FilmStudio() {
     callsByContributor.set(call.contributorId, list);
   }
   const eligible = contributors.filter((c) => c.status === 'active' && c.attempts < 2);
-  const canStart = film.status === 'draft' || film.status === 'calling';
+  const canStart = film.status === 'draft' || film.status === 'calling' || film.status === 'calls_complete';
 
   async function onStartCalls() {
     setError(null);

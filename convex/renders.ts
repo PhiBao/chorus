@@ -48,14 +48,35 @@ export const buildManifest = internalQuery({
       await ctx.db.query('scenes').withIndex('by_film', (q) => q.eq('filmId', args.filmId)).collect()
     ).find((s) => s.kind === 'music' && s.status === 'ready' && s.assetStorageId);
     const musicUrl = music?.assetStorageId ? await ctx.storage.getUrl(music.assetStorageId) : null;
+    const photos = await ctx.db
+      .query('filmPhotos')
+      .withIndex('by_film', (q) => q.eq('filmId', args.filmId))
+      .collect();
+    const photoUrls: string[] = [];
+    for (const photo of photos.sort((a, b) => a.order - b.order)) {
+      const url = await ctx.storage.getUrl(photo.storageId);
+      if (url) photoUrls.push(url);
+    }
     return {
       filmId: args.filmId,
       title: `For ${film.recipientName}`,
       intro: plan?.intro ?? `${film.occasion} · ${film.recipientName}`,
       outro: plan?.outro ?? `Made with Chorus for ${film.recipientName}.`,
       musicUrl,
+      photos: photoUrls,
       chapters,
     };
+  },
+});
+
+export const getActiveRender = internalQuery({
+  args: { filmId: v.id('films') },
+  handler: async (ctx, args) => {
+    const renders = await ctx.db
+      .query('renders')
+      .withIndex('by_film', (q) => q.eq('filmId', args.filmId))
+      .collect();
+    return renders.find((r) => r.status === 'queued' || r.status === 'rendering') ?? null;
   },
 });
 
@@ -119,6 +140,8 @@ export const startRender = action({
       ownerId: identity.subject,
     });
     if (!film) throw new Error('Film not found');
+    const active = await ctx.runQuery(internal.renders.getActiveRender, { filmId: args.filmId });
+    if (active) return { ok: false, error: 'A render is already in progress' };
     const manifest = await ctx.runQuery(internal.renders.buildManifest, { filmId: args.filmId });
     if (manifest.chapters.length === 0) {
       return { ok: false, error: 'No consented approved clips to render' };

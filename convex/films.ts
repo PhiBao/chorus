@@ -2,6 +2,7 @@ import { internalMutation, internalQuery, mutation, query } from './_generated/s
 import { v } from 'convex/values';
 import { requireOwnerId, requireOwnedFilm } from './lib/authz';
 import { internal } from './_generated/api';
+import { validatePlan } from './lib/filmPlan';
 import { isValidTimezone } from './lib/quietHours';
 import {
   LIMITS,
@@ -307,8 +308,36 @@ export const getOwnedForAction = internalQuery({
 export const updatePlan = mutation({
   args: { filmId: v.id('films'), plan: v.any() },
   handler: async (ctx, args) => {
-    await requireOwnedFilm(ctx, args.filmId);
-    await ctx.db.patch(args.filmId, { plan: args.plan, updatedAt: Date.now() });
+    const { film } = await requireOwnedFilm(ctx, args.filmId);
+    const clips = await ctx.db
+      .query('clips')
+      .withIndex('by_film', (q) => q.eq('filmId', args.filmId))
+      .collect();
+    const approved = clips.filter((clip) => clip.approved).sort((a, b) => a.order - b.order);
+    const planClips = await Promise.all(
+      approved.map(async (clip) => {
+        const call = await ctx.db.get(clip.callId);
+        const durationSec = call
+          ? Math.max(1, Math.round(call.recordingSeconds ?? call.durationSec ?? (clip.endMs - clip.startMs) / 1000))
+          : Math.max(1, Math.round((clip.endMs - clip.startMs) / 1000));
+        return {
+          _id: clip._id,
+          order: clip.order,
+          creditName: clip.creditName,
+          creditRelationship: clip.creditRelationship,
+          startMs: clip.startMs,
+          endMs: clip.endMs,
+          transcriptExcerpt: clip.transcriptExcerpt,
+          durationSec,
+        };
+      }),
+    );
+    const validated = validatePlan(args.plan, film, planClips);
+    assert(validated, 'Invalid film plan');
+    await ctx.db.patch(args.filmId, {
+      plan: { ...validated, source: (args.plan as { source?: string }).source === 'agent' ? 'agent' : 'fallback' },
+      updatedAt: Date.now(),
+    });
     return { ok: true };
   },
 });

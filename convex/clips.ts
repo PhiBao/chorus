@@ -4,6 +4,10 @@ import { requireOwnedFilm } from './lib/authz';
 import { LIMITS, assert, cleanName } from './lib/validation';
 import { Id } from './_generated/dataModel';
 
+function recordingDurationMs(call: { recordingSeconds?: number; durationSec?: number }): number {
+  return Math.max(0, (call.recordingSeconds ?? call.durationSec ?? 0) * 1000);
+}
+
 function validateTrim(startMs: number, endMs: number, callDurationMs: number) {
   assert(Number.isFinite(startMs) && Number.isFinite(endMs), 'Trim must be numbers');
   assert(startMs >= 0, 'Trim start must be at or after 0');
@@ -29,7 +33,7 @@ export const create = mutation({
     const { film } = await requireOwnedFilm(ctx, call.filmId);
     assert(call.status === 'completed', 'Only completed calls can become clips');
     assert(call.consentRecording === true, 'Recording consent is required before using a clip');
-    const durationMs = (call.durationSec ?? call.recordingSeconds ?? 0) * 1000;
+    const durationMs = recordingDurationMs(call);
     validateTrim(args.startMs, args.endMs, durationMs);
     const existing = await ctx.db.query('clips').withIndex('by_call', (q) => q.eq('callId', args.callId)).collect();
     assert(existing.length === 0, 'This call already has a clip');
@@ -79,7 +83,7 @@ export const update = mutation({
     if (args.startMs !== undefined || args.endMs !== undefined) {
       const start = args.startMs ?? clip.startMs;
       const end = args.endMs ?? clip.endMs;
-      const durationMs = (call.durationSec ?? call.recordingSeconds ?? 0) * 1000;
+      const durationMs = recordingDurationMs(call);
       validateTrim(start, end, durationMs);
       patch.startMs = start;
       patch.endMs = end;
@@ -140,7 +144,9 @@ export const getPlanInput = internalQuery({
     const withDurations = await Promise.all(
       approved.map(async (clip) => {
         const call = await ctx.db.get(clip.callId);
-        const durationSec = call ? Math.max(1, Math.round((call.durationSec ?? call.recordingSeconds ?? (clip.endMs - clip.startMs) / 1000))) : Math.max(1, Math.round((clip.endMs - clip.startMs) / 1000));
+        const durationSec = call
+          ? Math.max(1, Math.round(call.recordingSeconds ?? call.durationSec ?? (clip.endMs - clip.startMs) / 1000))
+          : Math.max(1, Math.round((clip.endMs - clip.startMs) / 1000));
         return {
           _id: clip._id,
           order: clip.order,

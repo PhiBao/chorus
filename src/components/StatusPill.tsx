@@ -10,6 +10,7 @@ const STYLES: Record<string, string> = {
   wrong_number: 'bg-paper-deep text-muted border-paper-line',
   minor_declined: 'bg-ochre/15 text-ink-soft border-ochre/50',
   draft: 'bg-paper-deep text-ink-soft border-paper-line',
+  calls_complete: 'bg-paper-deep text-ink-soft border-paper-line',
   ready_to_direct: 'bg-ochre/15 text-ink-soft border-ochre/50',
   rendering: 'bg-vermilion/10 text-vermilion-deep border-vermilion/40',
   ready: 'bg-moss/15 text-moss border-moss/50',

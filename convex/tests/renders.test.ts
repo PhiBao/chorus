@@ -42,4 +42,19 @@ describe('renders', () => {
     const film = await a.query(api.films.get, { filmId });
     expect(film.film.status).toBe('ready_to_direct');
   });
+
+  it('reports an active render so startRender can lock against double renders', async () => {
+    const t = newTest();
+    const a = t.withIdentity(alice);
+    const { filmId } = await a.mutation(api.films.create, {
+      recipientName: 'Dad', relationship: 'father', occasion: 'Birthday', prompt: 'a favorite memory', tone: 'warm',
+      timezone: 'UTC', callWindow: 'afternoon',
+    });
+    const { renderId } = await t.mutation(internal.renders.createRender, { filmId, manifest: { chapters: [] } });
+    const active = await t.query(internal.renders.getActiveRender, { filmId });
+    expect(active?._id).toBe(renderId);
+    const storageId = await t.run(async (ctx) => await ctx.storage.store(new Blob(['mp4'], { type: 'video/mp4' })));
+    await t.mutation(internal.renders.markRenderReady, { renderId, assetStorageId: storageId });
+    expect(await t.query(internal.renders.getActiveRender, { filmId })).toBeNull();
+  });
 });

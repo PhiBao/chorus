@@ -26,7 +26,7 @@ export const startFilmCalls = mutation({
   args: { filmId: v.id('films') },
   handler: async (ctx, args): Promise<{ workflowId: WorkflowId; queued: number }> => {
     const { film } = await requireOwnedFilm(ctx, args.filmId);
-    assert(film.status === 'draft' || film.status === 'calling', 'Film cannot start calls in its current status');
+    assert(film.status === 'draft' || film.status === 'calling' || film.status === 'calls_complete', 'Film cannot start calls in its current status');
     const contributors = await ctx.db
       .query('contributors')
       .withIndex('by_film', (q) => q.eq('filmId', args.filmId))

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusPill } from './StatusPill';
-import { Timecode, maskPhone } from './Timecode';
+import { Timecode, formatTimecode, maskPhone } from './Timecode';
 import { Waveform } from './Waveform';
 
 export type CallDoc = {
@@ -44,10 +44,32 @@ export function CallCard({
   const [expanded, setExpanded] = useState(call.status === 'completed');
   const live = call.status === 'calling' || call.status === 'connected';
   const lastLines = (call.transcript ?? []).slice(-2);
-  const durationSec = call.durationSec ?? call.recordingSeconds ?? 0;
+  const recordingSec = call.recordingSeconds ?? call.durationSec ?? 0;
   const consentGiven = call.consentRecording === true;
-  const tooShort = consentGiven && durationSec > 0 && durationSec < 15;
-  const canApprove = call.status === 'completed' && consentGiven && durationSec >= 15;
+  const tooShort = consentGiven && recordingSec > 0 && recordingSec < 15;
+  const canApprove = call.status === 'completed' && consentGiven && recordingSec >= 15;
+  const maxEndSec = Math.floor(recordingSec);
+  const [trimStartSec, setTrimStartSec] = useState(0);
+  const [trimEndSec, setTrimEndSec] = useState(() => Math.min(45, Math.max(15, Math.floor(recordingSec))));
+
+  useEffect(() => {
+    if (call.status === 'completed' && recordingSec >= 15) {
+      setTrimStartSec(0);
+      setTrimEndSec(Math.min(45, Math.max(15, Math.floor(recordingSec))));
+    }
+  }, [call._id, call.status, recordingSec]);
+
+  function updateTrimStart(value: number) {
+    const maxStart = Math.max(0, Math.floor(recordingSec) - 15);
+    const start = Math.max(0, Math.min(value, maxStart));
+    setTrimStartSec(start);
+    setTrimEndSec((end) => Math.min(Math.max(end, start + 15), Math.min(Math.floor(recordingSec), start + 45)));
+  }
+
+  function updateTrimEnd(value: number) {
+    const end = Math.max(trimStartSec + 15, Math.min(value, Math.min(Math.floor(recordingSec), trimStartSec + 45)));
+    setTrimEndSec(end);
+  }
 
   return (
     <article className="rounded-md border border-paper-line bg-paper p-4 md:p-5">
@@ -105,6 +127,44 @@ export function CallCard({
           ) : tooShort ? (
             <p className="text-sm text-muted">This call is shorter than 15 seconds, too short to become a clip.</p>
           ) : null}
+          {canApprove && onApprove ? (
+            <div className="rounded-sm border border-paper-line bg-paper-deep/40 p-3">
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <span className="font-mono uppercase tracking-wider text-muted">Clip trim</span>
+                <span className="font-mono text-ink-soft">
+                  {formatTimecode(trimStartSec)} – {formatTimecode(trimEndSec)} ({trimEndSec - trimStartSec}s)
+                </span>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs text-muted">
+                  Start
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(0, Math.floor(recordingSec) - 15)}
+                    step={1}
+                    value={trimStartSec}
+                    onChange={(e) => updateTrimStart(Number(e.target.value))}
+                    aria-label="Clip start seconds"
+                    className="mt-1 w-full accent-vermilion"
+                  />
+                </label>
+                <label className="block text-xs text-muted">
+                  End
+                  <input
+                    type="range"
+                    min={Math.min(trimStartSec + 15, maxEndSec)}
+                    max={maxEndSec}
+                    step={1}
+                    value={Math.min(trimEndSec, maxEndSec)}
+                    onChange={(e) => updateTrimEnd(Number(e.target.value))}
+                    aria-label="Clip end seconds"
+                    className="mt-1 w-full accent-vermilion"
+                  />
+                </label>
+              </div>
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -119,9 +179,7 @@ export function CallCard({
                 disabled={busy}
                 onClick={() => {
                   const text = call.transcriptText ?? (call.transcript ?? []).map((t) => t.text).join(' ');
-                  const startMs = 0;
-                  const endMs = Math.min(45_000, Math.round(durationSec * 1000));
-                  onApprove(startMs, endMs, text.slice(0, 400));
+                  onApprove(trimStartSec * 1000, trimEndSec * 1000, text.slice(0, 400));
                 }}
                 className="rounded-sm bg-vermilion-deep px-3 py-1.5 text-sm text-paper hover:bg-vermilion-press disabled:opacity-50"
               >

@@ -161,4 +161,11 @@ describe('films and contributors', () => {
     });
     expect(remaining).toHaveLength(0);
   });
+
+  it('rejects invalid film plan edits server-side', async () => {
+    const t = newTest();
+    const a = t.withIdentity(alice);
+    const { filmId } = await a.mutation(api.films.create, filmArgs());
+    await expect(a.mutation(api.films.updatePlan, { filmId, plan: { chapters: [] } })).rejects.toThrow('Invalid film plan');
+  });
 });
