@@ -10,7 +10,7 @@ import { SceneFrame } from '../components/ClipCard';
 import { Toast, useToast } from '../components/PhotoUploader';
 
 type Plan = {
-  chapters: Array<{ clipId: string; order: number; title: string; startMs: number; endMs: number; scenePrompt: string }>;
+  chapters: Array<{ clipId: string; order: number; title: string; startMs: number; endMs: number; scenePrompt: string; reason?: string }>;
   intro: string;
   outro: string;
   musicPrompt: string;
@@ -284,6 +284,7 @@ export function Director() {
                               onBlur={() => draft && void savePlan(draft)}
                               className="mt-1.5 w-full rounded-sm border border-paper-line bg-paper px-3 py-2 text-sm focus:border-vermilion"
                             />
+                            {chapter.reason ? <p className="mt-2 text-xs italic text-muted">Editor: {chapter.reason}</p> : null}
                             {scene?.error ? <p className="mt-1 text-xs text-error">{scene.error}</p> : null}
                           </div>
                         </div>

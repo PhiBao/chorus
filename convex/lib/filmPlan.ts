@@ -18,6 +18,7 @@ export type PlanChapter = {
   startMs: number;
   endMs: number;
   scenePrompt: string;
+  reason: string;
 };
 
 export type FilmPlan = {
@@ -60,6 +61,7 @@ export function fallbackPlan(film: FilmForPlan, clips: PlanClipInput[]): FilmPla
       startMs: trim.startMs,
       endMs: trim.endMs,
       scenePrompt: `Soft watercolor illustration inspired by this memory: ${snippet || `a warm memory of ${film.recipientName}`}. Warm paper texture, gentle light, no text, no faces.`,
+      reason: `A concrete memory from ${clip.creditName} that fits the ${film.tone} tone of the film.`,
     };
   });
   return {
@@ -95,6 +97,9 @@ export function validatePlan(raw: unknown, _film: FilmForPlan, clips: PlanClipIn
     const title = typeof ch.title === 'string' ? ch.title.trim().slice(0, 120) : '';
     const scenePrompt = typeof ch.scenePrompt === 'string' ? ch.scenePrompt.trim().slice(0, 600) : '';
     if (!title || !scenePrompt) return null;
+    const reason = typeof ch.reason === 'string' && ch.reason.trim()
+      ? ch.reason.trim().slice(0, 200)
+      : 'Chosen for its concrete detail and emotional fit.';
     chapters.push({
       clipId,
       order: chapters.length,
@@ -102,6 +107,7 @@ export function validatePlan(raw: unknown, _film: FilmForPlan, clips: PlanClipIn
       startMs: Math.round(startMs),
       endMs: Math.round(endMs),
       scenePrompt,
+      reason,
     });
   }
   if (chapters.length !== clips.length) return null;
@@ -147,7 +153,7 @@ Earlier remembered context (avoid repeating the same story angle if possible):
 Return ONLY a JSON object with this shape:
 {
   "chapters": [
-    { "clipId": "<exact id>", "title": "<short chapter title>", "startMs": <number>, "endMs": <number>, "scenePrompt": "<impressionistic watercolor scene describing the memory; no text, no real-person likeness>" }
+    { "clipId": "<exact id>", "title": "<short chapter title>", "startMs": <number>, "endMs": <number>, "scenePrompt": "<impressionistic watercolor scene describing the memory; no text, no real-person likeness>", "reason": "<one short editorial reason for choosing this moment and trim>" }
   ],
   "intro": "<one short title card line>",
   "outro": "<one short closing credit line>",
