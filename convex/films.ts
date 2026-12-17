@@ -241,21 +241,26 @@ export const getByShareToken = query({
     for (const scene of scenes) {
       if (scene.assetStorageId) sceneUrls[scene._id] = await ctx.storage.getUrl(scene.assetStorageId);
     }
+    const planChapters = ((film.plan as { chapters?: Array<{ clipId: string; title?: string }> } | undefined)?.chapters ?? []);
+    const titleByClip = new Map(planChapters.map((ch) => [ch.clipId, ch.title]));
     return {
       recipientName: film.recipientName,
       relationship: film.relationship,
       occasion: film.occasion,
       status: film.status,
       createdAt: film.createdAt,
-      plan: film.plan ?? null,
+      intro: (film.plan as { intro?: string } | undefined)?.intro ?? `${film.occasion} · ${film.recipientName}`,
+      outro: (film.plan as { outro?: string } | undefined)?.outro ?? `Made with Chorus for ${film.recipientName}.`,
       filmUrl: render?.assetStorageId ? await ctx.storage.getUrl(render.assetStorageId) : null,
       chapters: clips
         .filter((c) => c.approved)
         .sort((a, b) => a.order - b.order)
         .map((clip) => ({
+          title: titleByClip.get(clip._id) ?? `${clip.creditName} on ${film.recipientName}`,
           creditName: clip.creditName,
           creditRelationship: clip.creditRelationship,
           order: clip.order,
+          durationSec: Math.round((clip.endMs - clip.startMs) / 1000),
           sceneUrl: clip.sceneId ? (sceneUrls[clip.sceneId] ?? null) : null,
         })),
     };
