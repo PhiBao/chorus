@@ -17,7 +17,7 @@
 
 ### Proof links
 
-- [Validation record](docs/validation.md) · [Proof summary](docs/proof/README.md) · [Consent record](docs/proof/consent-record.md) · [Redacted run trace](docs/proof/run-trace.json)
+- [Build log](hackathon.md) · [Validation record](docs/validation.md) · [Proof summary](docs/proof/README.md) · [Consent record](docs/proof/consent-record.md) · [Redacted run trace](docs/proof/run-trace.json)
 - [Voice pipeline spike](docs/spikes/voice-call.md) · [Treg media spike](docs/spikes/treg-media.md)
 - [Architecture diagram](docs/diagrams/architecture.png) · [Call-to-film flow](docs/diagrams/call-to-film-flow.png) (source HTML + SVG in `docs/diagrams/`)
 - [Security review](docs/security-review.md) · [Observability](docs/observability.md) · [Frontend/accessibility review](docs/frontend-review.md)

@@ -2,7 +2,7 @@
 
 - **Project:** Chorus
 - **Event:** Build Break
-- **What it does:** Calls contributors with an AI interviewer, collects one memory each with consent, and turns their voices into a chaptered film with scenes, captions and a private premiere.
+- **What it does:** Calls contributors with an AI interviewer, collects one memory each with consent, and turns their voices into a chaptered film with scenes, captions, a real Lyria score, a photo montage and a private premiere.
 - **Live app:** https://chorus-jet-tau.vercel.app
 - **Repo:** https://github.com/PhiBao/chorus
 - **Frontend:** Vercel
@@ -11,15 +11,15 @@
 - **Partner stack:** convex, workos, treg, photon, mastra, assemblyai, supermemory, sentry
 - **Convex features:** schema, indexes, queries, mutations, actions, HTTP actions, scheduled functions, file storage, realtime queries, workflows
 - **Auth:** WorkOS
-- **AI models:** Fireworks `auto` router (OpenAI-compatible) for the call agent and Mastra editor; Treg `replicate.image-gen.flux-schnell` for scene images
+- **AI models:** Fireworks `auto` router (OpenAI-compatible) for the call agent and Mastra editor; Treg `replicate.image-gen.flux-schnell` for scene images and `google-ai.music-gen.lyria-3-clip` for the score
 - **Started:** 2026-12-17T20:22:05Z
-- **Last updated:** 2026-12-17T23:38:22Z
+- **Last updated:** 2026-12-18T21:13:04Z
 
 ## Partner evidence
 
 - **Convex:** schema, auth-scoped queries/mutations, actions, HTTP worker callbacks, workflows, rate limiter, storage, realtime board (`convex/schema.ts`, `convex/films.ts`, `convex/calls.ts`, `convex/workflows.ts`, `convex/http.ts`, `convex/renders.ts`)
 - **WorkOS:** AuthKit sign-in and Convex auth config (`convex/auth.config.ts`, `src/main.tsx`, `src/ConvexProviderWithAuthKit.tsx`)
-- **Treg:** chapter scene generation through Treg catalog model `replicate.image-gen.flux-schnell` (`convex/lib/treg.ts`, `convex/scenes.ts`)
+- **Treg:** chapter scene generation (`replicate.image-gen.flux-schnell`) and score generation (`google-ai.music-gen.lyria-3-clip`) (`convex/lib/treg.ts`, `convex/scenes.ts`)
 - **Photon:** outbound voice line and SIP credential used by LiveKit to dial contributors (`worker/voice/agent.py`, `docs/spikes/voice-call.md`)
 - **Mastra:** editor agent that plans chapter order, trims, titles and scene prompts (`convex/editor.ts`, `convex/lib/filmPlan.ts`)
 - **AssemblyAI:** streaming speech-to-text and text-to-speech in the live contributor call (`worker/voice/agent.py`)
@@ -69,3 +69,12 @@ Added an editorial `reason` to each Mastra/fallback chapter plan and surfaced it
 
 ### 2026-12-17 - 8d199a4
 Reframed README verification around technical proof, embedded diagram-design architecture and call-to-film diagrams (HTML source + exported SVG/PNG), and updated repo links after renaming the public repo to `PhiBao/chorus`.
+
+### 2026-12-18 - d9a3bed
+Brought the demo to the public page with zero setup: added the 26.7s real technical sample film (real validation-line call audio + Treg scene + Lyria score + FFmpeg render), a public `/demo` walkthrough with production screenshots and proof links, and a playable hero demo above the fold (`src/routes/Demo.tsx`, `src/routes/Landing.tsx`, `public/demo-film.mp4`, `public/demo-scene.jpg`).
+
+### 2026-12-18 - 6fa4991
+Highlighted the demo path: `Watch the 27s demo` is now the primary vermilion CTA with a play icon on the landing page, and a persistent `Watch demo` button appears in the header on every page (`src/routes/Landing.tsx`, `src/components/AppShell.tsx`).
+
+### 2026-12-18 - a2f77e2
+Refreshed desktop/mobile screenshots for the public demo player and highlighted CTA, and updated README with the no-signup demo link (`docs/screenshots/`, `README.md`).
